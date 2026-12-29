@@ -10,7 +10,7 @@ Addon compagnon de **Polypode** (dossier voisin `../Polypode`, dépôt séparé)
 quêtes de Blizzard. La 1.x (quêtes du leader) a été reprise par le panneau « Quêtes » de Suivi, qui
 reste et couvre aussi les personnages déconnectés ; la 2.0 est une réécriture complète.
 
-**État** : 2.0.0 écrite le 2026-12-29, simulée hors jeu, **pas encore essayée en jeu ni publiée**.
+**État** : 2.0.0 écrite le 2026-12-29, partage essayé sur Forever le même jour ; **abandon pas encore prouvé en jeu, rien de publié**.
 
 ## Architecture
 
@@ -26,12 +26,17 @@ reste et couvre aussi les personnages déconnectés ; la 2.0 est une réécritur
 
 `/poly quetes test` active ou arrête le journal d'essai (`PolypodeQuetesTest.lines`, 400 lignes) :
 relevé du journal de quêtes avec ses en-têtes, partages, réponses du jeu, abandons, actions bloquées.
-L'activer sur chaque client, puis `/reload` pour l'écrire sur le disque. À vérifier :
+L'activer sur chaque client, puis `/reload` pour l'écrire sur le disque.
+
+Vu sur Forever (2026-12-29, Prune et Tuon) : partage enchaîné dans les deux sens ; refus tous reconnus en
+français (`LOW_LEVEL`, `PREREQUISITE`, `RACE`, `INVALID`) ; en-tête de classe reconnu (1498 sous
+« Guerrier »), mais **pas les métiers** : 97904 (pêche) est sous « Campement », 768 (dépeçage) sous
+« Thunder Bluff ». Une quête sans objectif peut être « terminée » avec un avancement de 0 (428, 1061).
+
+À vérifier :
 
 1. abandon demandé par un autre client (action bloquée par le jeu ?) ;
-2. partage enchaîné et acceptation automatique (avec DialogueUI aussi) ;
-3. en-têtes des quêtes de classe et de métier (Forever : « Path of Defense » 1498 guerrier, « Gathering
-   Leather » 768 dépeçage, « Camping 101: Fishing » 97904 pêche).
+2. acceptation automatique sans clic (avec DialogueUI aussi).
 
 ## Dépendances vers Polypode (API publique utilisée)
 

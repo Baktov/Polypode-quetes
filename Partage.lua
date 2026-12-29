@@ -417,6 +417,7 @@ end
 function handlers.A(key, arguments)
 	local questID = tonumber(arguments)
 	if not questID or not IsAllowed(key) or not C_QuestLog.GetLogIndexForQuestID(questID) then
+		ns.Trace("abandon ignoré : " .. tostring(arguments) .. " demandé par " .. key)
 		return
 	end
 	ns.Trace("abandon de " .. questID .. " demandé par " .. key)
@@ -452,6 +453,7 @@ StaticPopupDialogs[ABANDON_POPUP] = {
 	button2 = NO,
 	OnAccept = function(_, data)
 		for _, key in ipairs(data.keys) do
+			ns.Trace("ordre d'abandon de " .. data.questID .. " à " .. key)
 			ns.Command(key, "A", tostring(data.questID))
 		end
 	end,
@@ -467,6 +469,7 @@ function ns.AskAbandon(questID, keys)
 	for _, key in ipairs(keys) do
 		names[#names + 1] = P.GetDisplayName(key)
 	end
+	ns.Trace("confirmation d'abandon demandée pour " .. questID)
 	StaticPopup_Show(ABANDON_POPUP, ns.QuestTitle(questID), table.concat(names, ", "), { questID = questID, keys = keys })
 end
 
