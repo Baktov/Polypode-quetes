@@ -102,6 +102,8 @@ local function SendList(operation, items, target)
 	P.WhisperOnline(prefix .. flag .. ":" .. chunk, target) -- au moins un message, même vide
 end
 
+ns.SendList = SendList
+
 -- LECTURE DU PERSONNAGE JOUÉ ------------------------------------------------------------------
 
 -- Le jeu ne dit pas qu'une quête est réservée à une classe ou à un métier : on se fie à l'en-tête
@@ -338,6 +340,7 @@ end)
 
 P.RegisterPeerCallback(function(sender)
 	Publish(sender) -- un client s'annonce : il reçoit notre journal
+	ns.SendKeep(sender)
 end)
 
 -- Personnage supprimé dans Polypode : oublié ici aussi.

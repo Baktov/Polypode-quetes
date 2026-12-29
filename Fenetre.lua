@@ -103,7 +103,25 @@ local function MarkText(marks)
 	end
 end
 
+-- Aperçu du nettoyage : pourquoi une quête n'est pas cochée d'office.
+local REASONS = {
+	kept = L["toujours conservée"],
+	class = L["quête de classe"],
+	profession = L["quête de métier"],
+	ready = L["terminée, à rendre"],
+	done = L["déjà rendue par un autre"],
+	started = L["déjà commencée"],
+	refused = L["partage refusé"],
+}
+
+-- Aperçu ouvert : [questID] = cochée. Fixé à l'ouverture ; une quête apparue ensuite n'est pas cochée.
+local ticks
+
 local function FormatItem(item)
+	if item.owners then
+		return string.format("%s |cff909090%d|r  %s%s", ticks and ticks[item.questID] and "|cff40ff40[x]|r" or "[  ]", item.level,
+			item.title, item.reason and (" |cffa0a0a0(" .. REASONS[item.reason] .. ")|r") or "")
+	end
 	local color = MarkText(item.marks) and "|cffa0a0a0" or "|cffffffff"
 	return string.format("|cff909090%d|r  %s%s|r", item.level, color, item.title)
 end
@@ -126,7 +144,7 @@ end
 
 local function ItemTooltip(item)
 	local lines = { item.title }
-	local mark = MarkText(item.marks)
+	local mark = item.reason and REASONS[item.reason] or MarkText(item.marks)
 	if mark then
 		lines[#lines + 1] = "|cffa0a0a0" .. mark .. "|r"
 	end
@@ -140,7 +158,11 @@ local function ItemTooltip(item)
 		end
 		lines[#lines + 1] = { P.GetDisplayName(key), "|c" .. STATES[state].color .. label .. "|r" }
 	end
-	lines[#lines + 1] = L["Clic : partager ou abandonner"]
+	if not item.owners and ns.IsKept(item.questID) then
+		lines[#lines + 1] = "|cffa0a0a0" .. L["toujours conservée"] .. "|r"
+	end
+	lines[#lines + 1] = item.owners and L["Clic : cocher ou décocher. Clic droit : toujours conserver"]
+		or L["Clic : partager ou abandonner"]
 	return lines
 end
 
@@ -164,11 +186,27 @@ local function OpenMenu(item)
 				ns.AskAbandon(item.questID, owners)
 			end)
 		end
+		local kept = ns.IsKept(item.questID)
+		root:CreateButton(kept and L["Ne plus conserver"] or L["Toujours conserver"], function()
+			ns.SetKept(item.questID, not kept)
+		end)
 	end
 	if P.ContextMenu then
 		P.ContextMenu(frame, Generator)
 	else
 		MenuUtil.CreateContextMenu(frame, Generator)
+	end
+end
+
+-- Clic sur une ligne : menu, ou dans l'aperçu cocher (gauche) et conserver (droit).
+local function OnRowClick(item, mouseButton)
+	if not item.owners then
+		OpenMenu(item)
+	elseif mouseButton == "RightButton" then
+		ns.SetKept(item.questID, not ns.IsKept(item.questID))
+	elseif item.reason ~= "kept" and ticks then
+		ticks[item.questID] = not ticks[item.questID]
+		ns.Refresh()
 	end
 end
 
@@ -209,7 +247,9 @@ local function CreateTextButton(onClick, tooltip)
 		self.label:SetTextColor(ThemeColor("accent", 1, 0.82, 0))
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:AddLine(self.label:GetText())
-		GameTooltip:AddLine(tooltip, 1, 1, 1, true)
+		if not ticks then -- dans l'aperçu, les boutons ont un autre rôle : le libellé suffit
+			GameTooltip:AddLine(tooltip, 1, 1, 1, true)
+		end
 		P.ShowTooltip()
 	end)
 	button:SetScript("OnLeave", function(self)
@@ -240,7 +280,7 @@ local function Build()
 	frame = CreateFrame("Frame", "PolypodeQuetesFrame", UIParent, "BackdropTemplate")
 	frame:Hide()
 	frame.buttons = {}
-	frame:SetSize(WIDTH, 2 * LINE + PADDING)
+	frame:SetSize(WIDTH, 3 * LINE + PADDING)
 	if settings.x then
 		frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", settings.x, settings.y)
 	else
@@ -266,16 +306,33 @@ local function Build()
 		ns.Refresh()
 	end, L["Déplie ou replie la liste des quêtes."])
 	frame.listButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2)
+	-- Deuxième rangée : les actions ; dans l'aperçu, Abandonner et Annuler.
+	frame.syncButton = CreateTextButton(function()
+		if ticks then
+			ns.AskClean(ns.GetTickedItems())
+		else
+			ns.Synchronize()
+		end
+	end, L["Partage tout ce qui manque, puis propose les quêtes à abandonner. Rien n'est abandonné sans confirmation."])
+	frame.syncButton:SetPoint("TOPLEFT", PADDING, -PADDING / 2 - LINE)
 	frame.shareButton = CreateTextButton(function()
-		ns.ToggleShareAll()
+		if ticks then
+			ns.SetCleanMode(false)
+		else
+			ns.ToggleShareAll()
+		end
 	end, L["Chaque personnage partage à son tour les quêtes qui manquent aux autres ; elles sont acceptées automatiquement."])
-	frame.shareButton:SetPoint("RIGHT", frame.listButton, "LEFT", -12, 0)
+	frame.shareButton:SetPoint("LEFT", frame.syncButton, "RIGHT", 16, 0)
+	frame.cleanButton = CreateTextButton(function()
+		ns.Clean()
+	end, L["Propose d'abandonner les quêtes que tous n'ont pas et qui ne se partagent pas. Rien n'est abandonné sans confirmation."])
+	frame.cleanButton:SetPoint("LEFT", frame.shareButton, "RIGHT", 16, 0)
 
 	frame.filterButton = CreateTextButton(function()
 		settings.onlyUncommon = not settings.onlyUncommon
 		ns.Refresh()
 	end, L["Affiche toutes les quêtes, ou seulement celles que tous les personnages n'ont pas."])
-	frame.filterButton:SetPoint("TOPLEFT", PADDING, -PADDING / 2 - LINE)
+	frame.filterButton:SetPoint("TOPLEFT", PADDING, -PADDING / 2 - 2 * LINE)
 	frame.sortButton = CreateTextButton(function()
 		for i, sort in ipairs(SORTS) do
 			if sort == settings.sort then
@@ -285,7 +342,7 @@ local function Build()
 		end
 		ns.Refresh()
 	end, L["Change l'ordre : nombre de personnages l'ayant, nom, niveau."])
-	frame.sortButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2 - LINE)
+	frame.sortButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2 - 2 * LINE)
 
 	frame.status = frame:CreateFontString(nil, "OVERLAY", Font("GameFontHighlightSmall"))
 	frame.status:SetHeight(LINE)
@@ -295,19 +352,44 @@ local function Build()
 	frame.status:SetWordWrap(false)
 
 	frame.list = CreateFrame("Frame", nil, frame)
-	frame.list:SetPoint("TOPLEFT", 0, -PADDING / 2 - 2 * LINE)
+	frame.list:SetPoint("TOPLEFT", 0, -PADDING / 2 - 3 * LINE)
 	frame.list:SetPoint("BOTTOMRIGHT")
 	P.CreateScrollList(frame.list, FormatItem, 0, {
 		inset = PADDING - 4,
 		rowHeight = LINE,
 		tooltip = ItemTooltip,
 		decorate = Decorate,
-		onClick = OpenMenu,
+		onClick = OnRowClick,
 	})
 	P.ui.quetesFrame = frame
 	if P.OnThemeChanged then
 		P.OnThemeChanged(Paint)
 	end
+end
+
+-- Quêtes de l'aperçu, triées comme la liste ; les cochées d'office d'abord.
+local function BuildCleanItems(participants)
+	local items = ns.GetCleanList(participants)
+	table.sort(items, function(a, b)
+		if (a.reason == nil) ~= (b.reason == nil) then
+			return a.reason == nil
+		elseif a.title ~= b.title then
+			return a.title < b.title
+		end
+		return a.questID < b.questID
+	end)
+	return items
+end
+
+-- Quêtes cochées de l'aperçu, jamais une quête conservée.
+function ns.GetTickedItems()
+	local items = {}
+	for _, item in ipairs(ticks and BuildCleanItems(ns.GetParticipants()) or {}) do
+		if ticks[item.questID] and item.reason ~= "kept" then
+			items[#items + 1] = item
+		end
+	end
+	return items
 end
 
 local refreshPending
@@ -319,32 +401,56 @@ local function RefreshNow()
 		return
 	end
 	local settings, participants = QuetesSettings(), ns.GetParticipants()
-	local items, common, total = BuildItems(participants)
-	local status = ns.GetShareStatus()
+	local status = ns.GetShareStatus() or ns.GetCleanStatus()
+	local busy = status ~= nil
 	if not status and #participants < 2 then
 		status = L["Aucun autre personnage groupé avec Polypode Quêtes."]
 	end
-	frame.title:SetText(#participants > 1 and L["Quêtes : %d communes sur %d"]:format(common, total)
-		or L["Quêtes : %d"]:format(total))
+	local items, common, total
+	if ticks then
+		items = BuildCleanItems(participants)
+		for _, item in ipairs(items) do
+			if item.reason == "kept" then
+				ticks[item.questID] = nil
+			end
+		end
+		frame.title:SetText(L["Nettoyage : %d à abandonner sur %d"]:format(#ns.GetTickedItems(), #items))
+		SetLabel(frame.syncButton, L["Abandonner"])
+		SetLabel(frame.shareButton, L["Annuler"])
+	else
+		items, common, total = BuildItems(participants)
+		frame.title:SetText(#participants > 1 and L["Quêtes : %d communes sur %d"]:format(common, total)
+			or L["Quêtes : %d"]:format(total))
+		SetLabel(frame.syncButton, L["Synchro"])
+		SetLabel(frame.shareButton, busy and L["Arrêter"] or L["Partager"])
+		SetLabel(frame.cleanButton, L["Nettoyer"])
+	end
 	if tracedTitle ~= frame.title:GetText() then
 		tracedTitle = frame.title:GetText()
 		ns.Trace("fenêtre : " .. tostring(tracedTitle))
 	end
-	SetLabel(frame.shareButton, ns.GetShareStatus() and L["Arrêter"] or L["Partager"])
 	SetLabel(frame.listButton, settings.listShown and L["Replier"] or L["Liste"])
 	SetLabel(frame.filterButton, settings.onlyUncommon and L["Afficher : non communes"] or L["Afficher : toutes"])
 	SetLabel(frame.sortButton, SORT_LABELS[settings.sort] or SORT_LABELS.count)
 
-	frame.list:SetShown(settings.listShown)
-	frame.filterButton:SetShown(settings.listShown)
-	frame.sortButton:SetShown(settings.listShown)
+	-- L'aperçu montre toujours sa liste, sans filtre ni tri.
+	local listShown = ticks ~= nil or settings.listShown
+	local optionsShown = listShown and not ticks
+	frame.cleanButton:SetShown(not ticks)
+	frame.listButton:SetShown(not ticks)
+	frame.list:SetShown(listShown)
+	frame.filterButton:SetShown(optionsShown)
+	frame.sortButton:SetShown(optionsShown)
 	frame.status:SetShown(status ~= nil)
 	frame.status:SetText(status or "")
 
-	local height = PADDING + LINE
+	local height = PADDING + 2 * LINE
 	local bottom = status and LINE or 0
-	if settings.listShown then
-		height = height + LINE + math.max(1, math.min(#items, MAX_ROWS)) * LINE + 8
+	if listShown then
+		local top = PADDING / 2 + (optionsShown and 3 or 2) * LINE
+		height = height + (optionsShown and LINE or 0) + math.max(1, math.min(#items, MAX_ROWS)) * LINE + 8
+		frame.list:ClearAllPoints()
+		frame.list:SetPoint("TOPLEFT", 0, -top)
 		frame.list:SetPoint("BOTTOMRIGHT", 0, bottom)
 		P.SetListData(frame.list, items)
 	end
@@ -360,6 +466,7 @@ function ns.Refresh()
 	end
 end
 
+-- Affiche ou masque la fenêtre, sans changer le réglage (shown) : masquée en mode solo.
 local function ShowWindow(shown)
 	if not frame then
 		if not shown then
@@ -367,16 +474,54 @@ local function ShowWindow(shown)
 		end
 		Build()
 	end
-	PolypodeQuetesDB.shown = shown
 	frame:SetShown(shown)
 	if shown then
 		ns.SchedulePublish()
 		RefreshNow()
+	else
+		ticks = nil -- un aperçu refermé est abandonné
 	end
 end
 
 function P.ToggleQuetes()
-	ShowWindow(not (frame and frame:IsShown()))
+	if P.IsSoloMode() then
+		UIErrorsFrame:AddMessage(L["Polypode Quêtes : indisponible en mode solo."], 1, 0.1, 0.1)
+		return
+	end
+	PolypodeQuetesDB.shown = not (frame and frame:IsShown())
+	ShowWindow(PolypodeQuetesDB.shown)
+end
+
+-- Ouvre (quêtes sans raison d'être gardées cochées) ou ferme l'aperçu du nettoyage.
+function ns.SetCleanMode(enabled)
+	ticks = nil
+	if enabled then
+		ticks = {}
+		for _, item in ipairs(ns.GetCleanList(ns.GetParticipants())) do
+			ticks[item.questID] = item.reason == nil
+		end
+		if not (frame and frame:IsShown()) then
+			PolypodeQuetesDB.shown = true
+			ShowWindow(true)
+		end
+	end
+	ns.Refresh()
+end
+
+-- Mode solo activé : tout s'arrête et la fenêtre se ferme ; désactivé : elle revient si elle était
+-- ouverte. Le bouton suit de lui-même (hideInSolo).
+local wasSolo
+
+local function OnPolypodeRefresh()
+	local solo = P.IsSoloMode() and true or false
+	if wasSolo == nil or solo == wasSolo then
+		return
+	end
+	wasSolo = solo
+	if solo then
+		ns.Stop()
+	end
+	ShowWindow(PolypodeQuetesDB.shown and not solo)
 end
 
 -- OPTIONS : sous-catégorie « Quêtes » du panneau de Polypode ----------------------------------
@@ -452,11 +597,11 @@ events:SetScript("OnEvent", function(_, event, addonName)
 		P.RegisterSlashCommand("quetes", OnCommand, L["quêtes des personnages groupés : comparer et partager"])
 		P.RegisterSlashCommand("quêtes", OnCommand)
 		P.RegisterSlashCommand("quests", OnCommand)
+		hooksecurefunc(P, "RefreshUI", OnPolypodeRefresh) -- appelé à chaque changement de mode
 		C_Timer.After(0, function()
 			BuildSettingsPanel() -- P.optionsCategory est créée au PLAYER_LOGIN de Polypode
-			if PolypodeQuetesDB.shown and not P.IsSoloMode() then
-				ShowWindow(true)
-			end
+			wasSolo = P.IsSoloMode() and true or false
+			ShowWindow(PolypodeQuetesDB.shown and not wasSolo)
 		end)
 	end
 end)

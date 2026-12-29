@@ -144,7 +144,7 @@ end
 
 -- CONDUITE ------------------------------------------------------------------------------------
 
-local run -- { jobs, total, done, accepted, refusedCount, full, current }
+local run -- { jobs, total, done, accepted, refusedCount, full, current, onDone }
 
 -- Personnages à qui il manque la quête et qui peuvent la recevoir. force : malgré un refus retenu.
 local function Targets(questID, ownerKey, participants, force)
@@ -176,13 +176,23 @@ function ns.CanShare(questID)
 	return FindJob(questID, ns.GetParticipants(), true) ~= nil
 end
 
+-- Reste-t-il quelqu'un à qui la partager (refus retenus laissés de côté) ?
+function ns.NeedsShare(questID, participants)
+	return FindJob(questID, participants) ~= nil
+end
+
 local NextJob
 
-local function Finish(message)
+-- completed : partage mené au bout (sinon arrêté) ; la suite prévue (Synchro) n'a lieu qu'alors.
+local function Finish(message, completed)
+	local onDone = completed and run.onDone
 	run = nil
 	Notify(message)
 	ns.Trace(message)
 	ns.Refresh()
+	if onDone then
+		onDone()
+	end
 end
 
 local function AnyoneInCombat(participants)
@@ -198,6 +208,7 @@ local function AnyoneInCombat(participants)
 	end
 	return InCombatLockdown()
 end
+ns.AnyoneInCombat = AnyoneInCombat
 
 local function EndJob(job)
 	if not run or run.current ~= job then
@@ -237,7 +248,7 @@ function NextJob()
 	run.waiting = nil
 	local job = table.remove(run.jobs, 1)
 	if not job then
-		return Finish(L["Partage terminé : %d acceptées, %d refusées."]:format(run.accepted, run.refusedCount))
+		return Finish(L["Partage terminé : %d acceptées, %d refusées."]:format(run.accepted, run.refusedCount), true)
 	end
 	run.done = run.done + 1
 	-- Situation relue : quête reçue entre-temps, journal plein, personnage parti.
@@ -275,19 +286,30 @@ function NextJob()
 	ns.Refresh()
 end
 
-local function Start(jobs)
+-- onDone (facultatif) : appelé à la fin d'un partage complet, ou s'il n'y a rien à partager.
+local function Start(jobs, onDone)
 	if #jobs == 0 then
-		Notify(L["Rien à partager."])
+		if onDone then
+			onDone()
+		else
+			Notify(L["Rien à partager."])
+		end
 		return
 	end
-	run = { jobs = jobs, total = #jobs, done = 0, accepted = 0, refusedCount = 0, full = {} }
+	run = { onDone = onDone, jobs = jobs, total = #jobs, done = 0, accepted = 0, refusedCount = 0, full = {} }
 	NextJob()
 end
 
--- Partage tout ce qui manque (refus retenus laissés de côté), ou arrête le partage en cours.
-function ns.ToggleShareAll()
+function ns.StopSharing()
 	if run then
 		Finish(L["Partage arrêté."])
+	end
+end
+
+-- Partage tout ce qui manque (refus retenus laissés de côté), ou arrête ce qui est en cours.
+function ns.ToggleShareAll(onDone)
+	if ns.IsBusy() then
+		ns.Stop()
 		return
 	end
 	local participants = ns.GetParticipants()
@@ -302,13 +324,13 @@ function ns.ToggleShareAll()
 	table.sort(jobs, function(a, b)
 		return a.questID < b.questID
 	end)
-	Start(jobs)
+	Start(jobs, onDone)
 end
 
 -- Partage une seule quête, même déjà refusée.
 function ns.ShareQuest(questID)
-	if run then
-		Notify(L["Un partage est déjà en cours."])
+	if ns.IsBusy() then
+		Notify(L["Un partage ou un nettoyage est déjà en cours."])
 		return
 	end
 	local job = FindJob(questID, ns.GetParticipants(), true)

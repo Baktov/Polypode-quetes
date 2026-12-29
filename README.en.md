@@ -29,8 +29,10 @@ Requires **Polypode 2.36** or later.
 The **Quests** button of Polypode or `/poly quests` opens the window. Only characters **in the
 group**, online, whose account is recognized by Polypode and who have this module are compared.
 
+- **Sync**: shares everything that is missing, then opens the cleanup preview.
 - **Share**: each character in turn shares the quests the others are missing; they are accepted
   automatically. Sharing waits for combat to end. **Stop** interrupts it.
+- **Clean up**: opens the preview of the quests that not everyone has and that sharing will not fix.
 - **List** / **Collapse**: expands or collapses the list.
 - **Show**: all quests, or only those that not every character has.
 - **Sort**: number of characters who have it, name or level.
@@ -38,7 +40,16 @@ group**, online, whose account is recognized by Polypode and who have this modul
 On each row, the first letters of each character take the color of its state: yellow in progress,
 green complete, red missing, orange sharing refused, gray already turned in. The tooltip gives the
 details (progress, reason of the refusal). A **click** opens the menu: share this quest, or have one
-character or all of them abandon it, after confirmation.
+character or all of them abandon it, after confirmation, or **always keep** it.
+
+### Clean up
+
+The preview only ticks quests that **cannot be shared and are not started**. The others stay unticked,
+with the reason: class, profession, complete, started, already turned in by another, sharing refused,
+always kept. A **click** ticks or unticks, a **right-click** always keeps the quest (choice shared by
+your accounts). **Abandon** asks for confirmation; without it, nothing is abandoned.
+
+The window and its button are not available in Polypode's **solo mode**.
 
 ---
 
@@ -48,8 +59,9 @@ character or all of them abandon it, after confirmation.
   character gains a level or turns in a quest, or until the next `/reload`. The menu of a quest lets
   you try again.
 - The game does not flag class or profession quests: they are recognized by the quest log header they
-  are listed under. A class quest is only offered to characters of the same class.
-- Nothing is kept between sessions, except the window settings.
+  are listed under. A class quest is only offered to characters of the same class. On WoW Forever,
+  profession quests are often not recognized: check them in the preview.
+- Nothing is kept between sessions, except the window settings and the quests to always keep.
 - `/poly quests` used to open the "Quests" panel of Polypode Tracker: that panel remains available
   through its button, and also shows offline characters.
 

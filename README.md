@@ -29,8 +29,10 @@ Nécessite **Polypode 2.36** ou plus récent.
 Le bouton **Quêtes** de Polypode ou `/poly quetes` ouvre la fenêtre. Seuls sont comparés les
 personnages **du groupe**, connectés, dont le compte est reconnu par Polypode et qui ont ce module.
 
+- **Synchro** : partage tout ce qui manque, puis ouvre l'aperçu du nettoyage.
 - **Partager** : chaque personnage partage à son tour les quêtes qui manquent aux autres ; elles sont
   acceptées automatiquement. Le partage attend la fin des combats. **Arrêter** l'interrompt.
+- **Nettoyer** : ouvre l'aperçu des quêtes que tous n'ont pas et qu'un partage ne rendra pas communes.
 - **Liste** / **Replier** : déplie ou replie la liste.
 - **Afficher** : toutes les quêtes, ou seulement celles que tous n'ont pas.
 - **Tri** : nombre de personnages l'ayant, nom ou niveau.
@@ -38,7 +40,16 @@ personnages **du groupe**, connectés, dont le compte est reconnu par Polypode e
 Sur chaque ligne, les premières lettres de chaque personnage prennent la couleur de son état : jaune
 en cours, vert terminée, rouge manquante, orange partage refusé, gris déjà rendue. L'infobulle donne
 le détail (avancement, raison du refus). Un **clic** ouvre le menu : partager cette quête, ou la faire
-abandonner à un personnage ou à tous, après confirmation.
+abandonner à un personnage ou à tous, après confirmation, ou **toujours la conserver**.
+
+### Nettoyer
+
+L'aperçu coche d'office les seules quêtes **non partageables et pas commencées**. Les autres restent
+décochées, avec la raison : de classe, de métier, terminée, commencée, déjà rendue par un autre,
+partage refusé, toujours conservée. Un **clic** coche ou décoche, un **clic droit** conserve toujours la
+quête (choix commun à vos comptes). **Abandonner** demande une confirmation ; sans elle, rien n'est abandonné.
+
+La fenêtre et son bouton n'existent pas en **mode solo** de Polypode.
 
 ---
 
@@ -49,7 +60,8 @@ abandonner à un personnage ou à tous, après confirmation.
   prochain `/reload`. Le menu d'une quête permet de réessayer.
 - Le jeu n'indique pas les quêtes de classe ou de métier : elles sont reconnues à l'en-tête du journal
   sous lequel il les range. Une quête de classe n'est proposée qu'aux personnages de la même classe.
-- Rien n'est gardé entre deux sessions, sauf les réglages de la fenêtre.
+  Sur WoW Forever, les quêtes de métier ne sont souvent pas reconnues : les vérifier dans l'aperçu.
+- Rien n'est gardé entre deux sessions, sauf les réglages de la fenêtre et les quêtes à toujours conserver.
 - `/poly quetes` ouvrait le panneau « Quêtes » de Polypode Suivi : celui-ci reste accessible par son
   bouton, et montre aussi les personnages déconnectés.
 
@@ -74,6 +86,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
+`2.1.0` : boutons Nettoyer (aperçu à cocher, puis confirmation) et Synchro (partage puis aperçu), quêtes à toujours conserver ; fenêtre fermée et commande indisponible en mode solo.
 `2.0.0` : nouveau module : comparaison des quêtes des personnages groupés, partage de tout ce qui manque avec acceptation automatique, partage et abandon quête par quête, fond et bordure en option.
 `1.3.0` : obsolète : fonctions reprises par le panneau « Quêtes » de Polypode Suivi 1.23.0 ; l'addon ne fait plus que rappeler, à la connexion, qu'il peut être désactivé.
 `1.2.0` : masqué en mode solo de Polypode (0.54.0) : bouton retiré de la fenêtre et de la barre flottante, fenêtre fermée.
