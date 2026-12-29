@@ -10,7 +10,7 @@ Addon compagnon de **Polypode** (dossier voisin `../Polypode`, dépôt séparé)
 quêtes de Blizzard. La 1.x (quêtes du leader) a été reprise par le panneau « Quêtes » de Suivi, qui
 reste et couvre aussi les personnages déconnectés ; la 2.0 est une réécriture complète.
 
-**État** : 2.0.0 écrite le 2026-12-29, partage essayé sur Forever le même jour ; **abandon pas encore prouvé en jeu, rien de publié**.
+**État** : 2.0.0 écrite le 2026-12-29, partage essayé sur Forever le même jour ; abandon à distance et acceptation automatique aussi ; **rien de publié**.
 
 ## Architecture
 
@@ -33,10 +33,10 @@ français (`LOW_LEVEL`, `PREREQUISITE`, `RACE`, `INVALID`) ; en-tête de classe 
 « Guerrier »), mais **pas les métiers** : 97904 (pêche) est sous « Campement », 768 (dépeçage) sous
 « Thunder Bluff ». Une quête sans objectif peut être « terminée » avec un avancement de 0 (428, 1061).
 
-À vérifier :
+Abandon demandé par un autre client : non bloqué par le jeu. Quête repartagée acceptée sans clic.
 
-1. abandon demandé par un autre client (action bloquée par le jeu ?) ;
-2. acceptation automatique sans clic (avec DialogueUI aussi).
+À vérifier : la fenêtre du personnage qui abandonne à distance ne se rafraîchirait pas (signalé chez
+Tuon ; données justes, non reproduit en simulation ; lignes « fenêtre : » du journal d'essai).
 
 ## Dépendances vers Polypode (API publique utilisée)
 

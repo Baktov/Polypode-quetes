@@ -311,6 +311,7 @@ local function Build()
 end
 
 local refreshPending
+local tracedTitle -- dernier titre noté dans le journal d'essai
 
 local function RefreshNow()
 	refreshPending = nil
@@ -325,6 +326,10 @@ local function RefreshNow()
 	end
 	frame.title:SetText(#participants > 1 and L["Quêtes : %d communes sur %d"]:format(common, total)
 		or L["Quêtes : %d"]:format(total))
+	if tracedTitle ~= frame.title:GetText() then
+		tracedTitle = frame.title:GetText()
+		ns.Trace("fenêtre : " .. tostring(tracedTitle))
+	end
 	SetLabel(frame.shareButton, ns.GetShareStatus() and L["Arrêter"] or L["Partager"])
 	SetLabel(frame.listButton, settings.listShown and L["Replier"] or L["Liste"])
 	SetLabel(frame.filterButton, settings.onlyUncommon and L["Afficher : non communes"] or L["Afficher : toutes"])

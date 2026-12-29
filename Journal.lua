@@ -12,6 +12,7 @@ local P = Polypode -- dépendance obligatoire (## Dependencies: Polypode), charg
 
 local MESSAGE_TYPE = "QUETES"
 local SEND_DELAY = 2 -- secondes : regroupe les changements rapprochés du journal
+local QUICK_DELAY = 0.3 -- quête acceptée ou abandonnée : visible presque tout de suite
 
 ns.MARK = { SHAREABLE = 1, READY = 2, CLASS = 4, PROFESSION = 8 }
 local MARK = ns.MARK
@@ -20,7 +21,8 @@ local logs = {} -- [clé] = { quests = { [questID] = { level, marks, progress } 
 local refused = {} -- [clé] = { [questID] = code du refus (Partage.lua) }
 local handlers = {} -- [opération] = fonction(clé de l'expéditeur, arguments)
 local lastSent = {} -- [opération] = dernier contenu envoyé à tous
-local sendPending
+local sendPending -- numéro du dernier envoi programmé, nil si aucun
+local sendTime, sendCount = 0, 0
 ns.handlers = handlers
 
 -- Marque présente ? (pas de bit.band : somme de puissances de deux)
@@ -193,14 +195,20 @@ local function Publish(target)
 	ns.Refresh()
 end
 
-function ns.SchedulePublish()
-	if sendPending then
+-- Programme l'envoi ; un délai plus court remplace celui qui attend déjà.
+function ns.SchedulePublish(delay)
+	delay = delay or SEND_DELAY
+	if sendPending and sendTime <= GetTime() + delay then
 		return
 	end
-	sendPending = true
-	C_Timer.After(SEND_DELAY, function()
-		sendPending = nil
-		Publish()
+	sendCount = sendCount + 1
+	local id = sendCount
+	sendPending, sendTime = id, GetTime() + delay
+	C_Timer.After(delay, function()
+		if sendPending == id then
+			sendPending = nil
+			Publish()
+		end
 	end)
 end
 
@@ -374,5 +382,5 @@ events:SetScript("OnEvent", function(_, event)
 		refused[P.GetCharKey()] = nil
 		ns.Send("C")
 	end
-	ns.SchedulePublish()
+	ns.SchedulePublish((event == "QUEST_REMOVED" or event == "QUEST_ACCEPTED") and QUICK_DELAY or nil)
 end)
