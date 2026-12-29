@@ -1,18 +1,80 @@
-# Polypode Quêtes — OBSOLÈTE
+# Polypode Quêtes
 
-> **Cet addon est obsolète.** La fenêtre « Quêtes de l'équipe » (quêtes du leader de l'équipe
-> sélectionnée et membres qui ne les ont pas) est reprise par le panneau **Quêtes** de
-> [Polypode Suivi](https://github.com/Baktov/polypode-suivi) (1.23.0, avec Polypode 0.58), avec la
-> même commande `/poly quetes`. **Désactivez Polypode Quêtes** dans la liste des AddOns (ou
-> supprimez son dossier) et installez Polypode Suivi.
+*English version: [README.en.md](README.en.md)*
 
-Depuis la version 1.3.0, il n'ajoute plus ni bouton, ni fenêtre, ni commande (qui entreraient en
-conflit avec ceux de Suivi) : il rappelle seulement, à la connexion, qu'il peut être désactivé.
+Petite fenêtre qui compare les journaux de quêtes de vos **personnages groupés** et partage les
+quêtes qui manquent aux uns ou aux autres. Elle ne remplace pas le suivi de quêtes de Blizzard.
+Addon compagnon de [Polypode](https://github.com/Baktov/polypode), séparé.
+
+Nécessite **Polypode 2.36** ou plus récent.
+
+> **Langues** : français, anglais, allemand, espagnol, italien et portugais du Brésil, selon la
+> langue choisie dans Polypode (option « Langue / Language »). Les traductions ont été faites avec
+> l'aide de Claude, l'IA d'Anthropic : les retours de joueurs dont c'est la langue maternelle sont
+> les bienvenus ([issue GitHub](https://github.com/Baktov/polypode-quetes/issues)).
 
 ---
 
+## Installation
+
+1. Installer d'abord **Polypode** (dépendance obligatoire).
+2. Placer le dossier `Polypode_Quetes` dans `World of Warcraft/_retail_/Interface/AddOns/`
+   (et, pour **WoW Forever**, dans `World of Warcraft/_forever_/Interface/AddOns/`).
+3. Cocher « Polypode Quêtes » dans la liste des AddOns, **sur chaque personnage** à comparer.
+
+---
+
+## Utilisation
+
+Le bouton **Quêtes** de Polypode ou `/poly quetes` ouvre la fenêtre. Seuls sont comparés les
+personnages **du groupe**, connectés, dont le compte est reconnu par Polypode et qui ont ce module.
+
+- **Partager** : chaque personnage partage à son tour les quêtes qui manquent aux autres ; elles sont
+  acceptées automatiquement. Le partage attend la fin des combats. **Arrêter** l'interrompt.
+- **Liste** / **Replier** : déplie ou replie la liste.
+- **Afficher** : toutes les quêtes, ou seulement celles que tous n'ont pas.
+- **Tri** : nombre de personnages l'ayant, nom ou niveau.
+
+Sur chaque ligne, les premières lettres de chaque personnage prennent la couleur de son état : jaune
+en cours, vert terminée, rouge manquante, orange partage refusé, gris déjà rendue. L'infobulle donne
+le détail (avancement, raison du refus). Un **clic** ouvre le menu : partager cette quête, ou la faire
+abandonner à un personnage ou à tous, après confirmation.
+
+---
+
+## Fonctionnement
+
+- Un partage refusé (niveau trop bas, quête préalable manquante...) n'est pas réessayé par
+  **Partager**, jusqu'à ce que le personnage gagne un niveau ou rende une quête, ou jusqu'au
+  prochain `/reload`. Le menu d'une quête permet de réessayer.
+- Le jeu n'indique pas les quêtes de classe ou de métier : elles sont reconnues à l'en-tête du journal
+  sous lequel il les range. Une quête de classe n'est proposée qu'aux personnages de la même classe.
+- Rien n'est gardé entre deux sessions, sauf les réglages de la fenêtre.
+- `/poly quetes` ouvrait le panneau « Quêtes » de Polypode Suivi : celui-ci reste accessible par son
+  bouton, et montre aussi les personnages déconnectés.
+
+---
+
+## Options
+
+Dans **Options → AddOns → Polypode → Quêtes** (réglages propres à chaque personnage) :
+
+| Option | Défaut | Effet |
+|---|---|---|
+| Fond | Oui | Fond de la fenêtre, à la couleur du thème de Polypode |
+| Bordure | Oui | Bordure de la fenêtre, à la couleur du thème de Polypode |
+
+---
+
+## Licence
+
+Polypode Quêtes est un logiciel libre, sous licence **GNU GPL version 3** (fichier
+[`LICENSE`](LICENSE)) : vous pouvez le reprendre, le modifier et le redistribuer, à condition de
+garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
+
 ## Version
 
+`2.0.0` : nouveau module : comparaison des quêtes des personnages groupés, partage de tout ce qui manque avec acceptation automatique, partage et abandon quête par quête, fond et bordure en option.
 `1.3.0` : obsolète : fonctions reprises par le panneau « Quêtes » de Polypode Suivi 1.23.0 ; l'addon ne fait plus que rappeler, à la connexion, qu'il peut être désactivé.
 `1.2.0` : masqué en mode solo de Polypode (0.54.0) : bouton retiré de la fenêtre et de la barre flottante, fenêtre fermée.
 `1.1.0` : clic sur une quête pour l'ouvrir dans le journal de quêtes.

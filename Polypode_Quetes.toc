@@ -1,9 +1,28 @@
 ## Interface: 120000, 16001
-## Title: Polypode Quêtes (obsolète)
-## Notes: OBSOLÈTE : les quêtes de l'équipe sont dans Polypode Suivi (bouton « Quêtes »). À désactiver.
+## Title: Polypode Quêtes
+## Title-enUS: Polypode Quests
+## Title-enGB: Polypode Quests
+## Title-deDE: Polypode Quests
+## Title-esES: Polypode Misiones
+## Title-esMX: Polypode Misiones
+## Title-itIT: Polypode Missioni
+## Title-ptBR: Polypode Missões
+## Notes: Polypode companion addon: compares the quest logs of your grouped characters and shares the missing quests.
+## Notes-frFR: Addon compagnon de Polypode : compare les journaux de quêtes de vos personnages groupés et partage les quêtes manquantes.
 ## Author: Baktov
-## Version: 1.3.0
+## Version: 2.0.0
+## X-License: GPL-3.0
 ## Dependencies: Polypode
+## SavedVariables: PolypodeQuetesTest
+## SavedVariablesPerCharacter: PolypodeQuetesDB
 ## Category: Polypode
 
-TeamQuests.lua
+Locale.lua
+Locales/enUS.lua
+Locales/deDE.lua
+Locales/esES.lua
+Locales/itIT.lua
+Locales/ptBR.lua
+Journal.lua
+Partage.lua
+Fenetre.lua
