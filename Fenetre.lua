@@ -357,6 +357,9 @@ local HELP = {
 		L["Partage ce qui manque, puis ouvre l'aperçu du nettoyage."],
 		L["Le bilan reste affiché en bas de la fenêtre."],
 		L["Si le partage est arrêté, l'aperçu ne s'ouvre pas."] },
+	{ L["Synchro rapide"],
+		L["Maj + clic droit sur le bouton Quêtes de Polypode."],
+		L["Partage ce qui manque, puis ne suit que les communes ; pas d'aperçu."] },
 	{ L["Affichage"],
 		L["Quêtes des personnages groupés, connectés, avec ce module."],
 		L["À partager : à qui la quête manque."],
@@ -379,7 +382,8 @@ local HELP = {
 		L["Une quête conservée n'est jamais abandonnée par Nettoyer ; ce choix vaut pour tous vos comptes."] },
 	{ L["Suivre les communes"],
 		L["Suivi de quêtes de Blizzard : ne coche que les communes."],
-		L["Agit chez tous les personnages du groupe."] },
+		L["Agit chez tous les personnages du groupe."],
+		L["Un autre addon de suivi peut afficher en plus les quêtes de la zone."] },
 	{ L["Pendant une synchro"],
 		L["L'attente s'affiche chez tous ; Arrêter marche depuis n'importe lequel."],
 		L["Partage et nettoyage attendent la fin du combat."] },
@@ -526,7 +530,7 @@ local function Build()
 	end, { L["Suivi de quêtes de Blizzard : ne coche que les communes."], L["Agit chez tous les personnages du groupe."] })
 	SetLabel(frame.trackButton, L["Suivre les communes"])
 	frame.trackButton:SetPoint("RIGHT", frame.helpButton, "LEFT", -4, 0)
-	-- Deuxième rangée : Synchro (Arrêter pendant un travail) et le menu ; dans l'aperçu, Abandonner et Annuler.
+	-- Deuxième rangée : Synchro (Arrêter pendant un travail) et le menu ; dans l'aperçu, Abandonner et Terminer.
 	frame.moreButton = CreateActionButton(function(self)
 		if ticks then
 			ns.SetCleanMode(false)
@@ -534,7 +538,7 @@ local function Build()
 			OpenActionsMenu(self)
 		end
 	end, function()
-		return ticks and {} or { L["Partager seulement, nettoyer seulement, ordre de la liste."] }
+		return ticks and { L["Ferme l'aperçu sans rien abandonner."] } or { L["Partager seulement, nettoyer seulement, ordre de la liste."] }
 	end)
 	frame.moreButton:SetWidth(96)
 	frame.moreButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2 - LINE)
@@ -711,7 +715,7 @@ local function RefreshNow()
 		local ticked = #ns.GetTickedItems()
 		frame.title:SetText(L["Nettoyage : %d à abandonner sur %d"]:format(ticked, #items))
 		frame.syncButton:SetText(L["Abandonner"] .. " (" .. ticked .. ")")
-		frame.moreButton:SetText(L["Annuler"])
+		frame.moreButton:SetText(L["Terminer"])
 		frame.syncButton:SetEnabled(ticked > 0 and not busy and not loading)
 		frame.moreButton:SetEnabled(true)
 	else
@@ -832,6 +836,7 @@ end
 
 -- OPTIONS : sous-catégorie « Quêtes » du panneau de Polypode ----------------------------------
 
+local settingsCategory
 local function BuildSettingsPanel()
 	if not (Settings and Settings.RegisterProxySetting and Settings.RegisterVerticalLayoutSubcategory
 		and P.optionsCategory) then
@@ -854,6 +859,7 @@ local function BuildSettingsPanel()
 	AddCheck("border", "POLYPODE_QUETES_BORDER", L["Bordure"],
 		L["Bordure de la fenêtre des quêtes, à la couleur du thème de Polypode. Réglage propre à ce personnage."])
 	Settings.RegisterAddOnCategory(category)
+	settingsCategory = category
 end
 
 -- INTÉGRATION À POLYPODE ------------------------------------------------------------------------
@@ -878,10 +884,19 @@ ns.OnLanguageApplied(function()
 	P.AddTitleButton({
 		text = L["Quêtes"],
 		width = 70,
-		onClick = function()
-			P.ToggleQuetes()
+		rightClick = true,
+		onClick = function(_, mouseButton)
+			if mouseButton ~= "RightButton" then
+				P.ToggleQuetes()
+			elseif IsShiftKeyDown() then
+				ns.QuickSync()
+			elseif settingsCategory and not InCombatLockdown() then
+				Settings.OpenToCategory(settingsCategory:GetID())
+			end
 		end,
-		tooltip = { L["Polypode Quêtes"], L["Compare et partage les quêtes des personnages groupés."] },
+		tooltip = { L["Polypode Quêtes"], L["Compare et partage les quêtes des personnages groupés."],
+			L["Clic droit : options"],
+			L["Maj + clic droit : synchro rapide (partage, puis suivi des seules communes)"] },
 		hideInSolo = true,
 	})
 end)

@@ -22,6 +22,7 @@ local EXPECT_TIME = 20 -- secondes pendant lesquelles une quête annoncée est a
 local PUSH_DELAY = 0.7 -- secondes entre l'annonce et le partage, le temps que l'annonce arrive
 local ANSWER_TIME = 12 -- secondes d'attente des réponses pour une quête
 local COMBAT_RETRY = 2 -- secondes entre deux essais pendant un combat
+local TRACK_CHECK = 1.5 -- secondes avant de contrôler les quêtes suivies
 local ABANDON_CHECK = 3 -- secondes avant de vérifier qu'une quête est bien abandonnée
 
 -- Refus qui peuvent changer d'une seconde à l'autre : non retenus.
@@ -524,10 +525,20 @@ end
 
 -- Ne laisse cochées que les quêtes ids ({ [questID] = true }) du personnage joué. Ne touche qu'à son
 -- journal (pas aux expéditions) ; après le combat, où le suivi de Blizzard a des boutons protégés.
-local function TrackOnly(ids)
+-- isCheck : second passage, au cas où un autre addon de suivi aurait recoché une quête entre-temps.
+local lastTracked -- dernière demande : une plus ancienne, encore en attente, est oubliée
+local function TrackOnly(ids, isCheck)
+	if lastTracked ~= ids then
+		if isCheck then
+			return
+		end
+		lastTracked = ids
+	end
 	if InCombatLockdown() then
 		C_Timer.After(COMBAT_RETRY, function()
-			TrackOnly(ids)
+			if lastTracked == ids then
+				TrackOnly(ids, isCheck)
+			end
 		end)
 		return
 	end
@@ -546,7 +557,20 @@ local function TrackOnly(ids)
 			tracked = tracked + (C_QuestLog.GetQuestWatchType(questID) ~= nil and 1 or 0)
 		end
 	end
-	ns.Trace("suivi : " .. tracked .. " communes cochées, " .. removed .. " autres décochées")
+	local left = {} -- décochage sans effet
+	for questID in pairs(quests) do
+		if not ids[questID] and C_QuestLog.GetQuestWatchType(questID) ~= nil then
+			left[#left + 1] = questID
+		end
+	end
+	ns.Trace((isCheck and "suivi, contrôle : " or "suivi : ") .. tracked .. " communes cochées, " .. removed
+		.. " autres décochées, encore cochées : " .. (#left > 0 and table.concat(left, " ") or "aucune"))
+	if isCheck then
+		return
+	end
+	C_Timer.After(TRACK_CHECK, function()
+		TrackOnly(ids, true)
+	end)
 	Notify(L["Suivi de Blizzard : %d quêtes communes."]:format(tracked))
 end
 

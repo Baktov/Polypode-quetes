@@ -42,6 +42,11 @@ n'importe lequel. Un personnage qui ne répond pas au bout de 30 secondes est no
 - **Liste** / **Replier** : déplie ou replie la liste.
 - **Suivre les communes** : dans le suivi de quêtes de Blizzard, ne laisse cochées que les quêtes communes,
   chez tous les personnages du groupe (après le combat s'il y en a un).
+  Un addon de suivi comme EllesmereUI peut afficher en plus les quêtes de la zone, même décochées : c'est son
+  propre réglage de suivi automatique par zone.
+- **Maj + clic droit** sur le bouton **Quêtes** (barre flottante ou fenêtre de Polypode) : **synchro rapide**,
+  sans ouvrir la fenêtre : partage ce qui manque, puis ne suit que les communes, sans aperçu du nettoyage.
+  **Clic droit** seul : options.
 - **?** : au survol, rappelle les règles.
 
 La liste est rangée en trois groupes, à replier d'un clic sur leur titre :
@@ -59,7 +64,7 @@ partager, la faire abandonner à un personnage ou à tous, après confirmation, 
 L'aperçu coche d'office les seules quêtes **non partageables et pas commencées**. Les autres restent
 décochées, avec la raison : de classe, de métier, terminée, commencée, déjà rendue par un autre,
 partage refusé, toujours conservée. Un **clic** coche ou décoche, un **clic droit** conserve toujours la
-quête (choix commun à vos comptes). **Abandonner** demande une confirmation ; sans elle, rien n'est abandonné.
+quête (choix commun à vos comptes). **Abandonner** demande une confirmation ; sans elle, rien n'est abandonné. **Terminer** ferme l'aperçu sans rien abandonner.
 
 La fenêtre et son bouton n'existent pas en **mode solo** de Polypode.
 
@@ -98,6 +103,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
+`2.6.0` : synchro rapide par Maj + clic droit sur le bouton Quêtes (partage, puis suivi des seules communes) ; clic droit : options ; « Terminer » remplace « Annuler » dans l'aperçu ; le suivi des communes est contrôlé une seconde fois.
 `2.5.0` : bouton « Suivre les communes » (suivi de quêtes de Blizzard, chez tous) ; l'infobulle de l'aperçu dit si la quête sera abandonnée et ce que fait le clic.
 `2.4.0` : fenêtre plus claire : un seul bouton Synchro (le reste dans « Autres... »), liste en trois groupes avec la raison sur la ligne, bilan en bas, attente et arrêt chez tous les personnages ; l'attente dure jusqu'à l'arrivée des journaux, demandés dès l'ouverture.
 `2.3.0` : attente affichée pendant la réception des journaux, le partage et le nettoyage ; un journal qui n'arrive pas est redemandé, et un personnage sans réponse est nommé.

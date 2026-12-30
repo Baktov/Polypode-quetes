@@ -41,6 +41,11 @@ answer within 30 seconds is named at the bottom.
 - **List** / **Collapse**: expands or collapses the list.
 - **Track common ones**: in Blizzard's quest tracker, leaves only the common quests ticked, on every
   character of the group (after combat if there is one).
+  A tracker addon such as EllesmereUI may also show the quests of the zone, even unticked: that is its own
+  automatic zone tracking setting.
+- **Shift + right-click** on the **Quests** button (floating bar or Polypode window): **quick sync**, without
+  opening the window: shares what is missing, then tracks only the common quests, with no cleanup preview.
+  **Right-click** alone: options.
 - **?**: on hover, sums up the rules.
 
 The list has three groups, collapsed or expanded by clicking their heading:
@@ -59,6 +64,8 @@ The preview only ticks quests that **cannot be shared and are not started**. The
 with the reason: class, profession, complete, started, already turned in by another, sharing refused,
 always kept. A **click** ticks or unticks, a **right-click** always keeps the quest (choice shared by
 your accounts). **Abandon** asks for confirmation; without it, nothing is abandoned.
+
+**Done** closes the preview without abandoning anything.
 
 The window and its button are not available in Polypode's **solo mode**.
 

@@ -121,7 +121,7 @@ end
 
 -- ABANDONS ------------------------------------------------------------------------------------
 
-local preparing -- Synchro : partage fini, aperçu pas encore ouvert (jeton de cette attente)
+local preparing -- Synchro : partage fini, suite pas encore faite (jeton de cette attente, { quick })
 local run -- { orders = { { questID, key } }, total, sent }
 
 -- TRAVAIL EN COURS, ICI OU CHEZ UN AUTRE CLIENT -------------------------------------------------
@@ -293,7 +293,7 @@ end
 -- État du nettoyage en cours, ou nil.
 function ns.GetCleanStatus()
 	if preparing then
-		return L["Préparation de l'aperçu..."]
+		return preparing.quick and L["Suivi des quêtes communes..."] or L["Préparation de l'aperçu..."]
 	elseif not run then
 		return nil
 	elseif run.waiting then
@@ -362,14 +362,15 @@ function ns.Clean()
 	end
 end
 
--- Partage tout ce qui manque, puis ouvre l'aperçu du nettoyage.
-function ns.Synchronize()
+-- Partage tout ce qui manque, puis ouvre l'aperçu du nettoyage ; quick : sans aperçu, ne laisse
+-- suivies que les quêtes communes.
+function ns.Synchronize(quick)
 	if not CanStart() then
 		return
 	end
 	ns.SetCleanMode(false)
 	ns.ToggleShareAll(function()
-		local token = {}
+		local token = { quick = quick }
 		preparing = token
 		ns.Refresh()
 		C_Timer.After(SYNC_DELAY, function()
@@ -380,8 +381,36 @@ function ns.Synchronize()
 			ns.Announce()
 			ns.Refresh()
 			if not ns.IsBusy() and #ns.GetParticipants() > 1 and not P.IsSoloMode() then
-				OpenPreview(L["Quêtes synchronisées, rien à nettoyer."])
+				if quick then
+					ns.TrackCommon()
+				else
+					OpenPreview(L["Quêtes synchronisées, rien à nettoyer."])
+				end
 			end
 		end)
 	end)
+end
+
+-- Synchro rapide, fenêtre ouverte ou non : attend d'abord les journaux, demandés au besoin.
+local quickWaiting
+function ns.QuickSync()
+	if quickWaiting then
+		return
+	elseif ns.IsBusy() or #ns.GetWaiting() == 0 then
+		ns.Synchronize(true)
+		return
+	end
+	quickWaiting = true
+	Notify(L["Réception des journaux de quêtes..."])
+	local function Retry()
+		if P.IsSoloMode() then
+			quickWaiting = nil
+		elseif #ns.GetWaiting() > 0 then -- borné : un personnage muet n'est plus attendu (Journal.lua)
+			C_Timer.After(1, Retry)
+		else
+			quickWaiting = nil
+			ns.Synchronize(true)
+		end
+	end
+	C_Timer.After(1, Retry)
 end
