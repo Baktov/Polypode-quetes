@@ -18,6 +18,9 @@ local DEFAULTS = {
 	sort = "count", -- count, name ou level
 	background = true, -- fond
 	border = true, -- bordure
+	-- Taille choisie à la poignée ; false (et non nil, pour être envoyé par Polypode Profil) : automatique.
+	width = false,
+	height = false,
 }
 
 local WIDTH = 440 -- largeur par défaut
@@ -525,7 +528,7 @@ local function CreateGrip()
 	grip:SetScript("OnHide", Stop)
 	grip:SetScript("OnDoubleClick", function()
 		Stop()
-		PolypodeQuetesDB.width, PolypodeQuetesDB.height = nil, nil
+		PolypodeQuetesDB.width, PolypodeQuetesDB.height = false, false
 		frame:SetWidth(WIDTH)
 		ns.Refresh()
 	end)

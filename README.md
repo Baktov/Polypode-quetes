@@ -105,6 +105,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
+`2.7.1` : la taille automatique est aussi enregistrée et envoyée par Polypode Profil 3.24.
 `2.7.0` : croix de fermeture en haut à droite ; fenêtre redimensionnable par la poignée en bas à droite, double-clic : taille automatique.
 `2.6.0` : synchro rapide par Maj + clic droit sur le bouton Quêtes (partage, puis suivi des seules communes) ; clic droit : options ; « Terminer » remplace « Annuler » dans l'aperçu ; le suivi des communes est contrôlé une seconde fois.
 `2.5.0` : bouton « Suivre les communes » (suivi de quêtes de Blizzard, chez tous) ; l'infobulle de l'aperçu dit si la quête sera abandonnée et ce que fait le clic.

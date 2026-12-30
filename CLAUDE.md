@@ -15,7 +15,7 @@ reste et couvre aussi les personnages déconnectés ; la 2.0 est une réécritur
 essayé en jeu. 2.3.0 : attente vue en
 jeu, trop courte. 2.4.0 (groupes, bilan, attente chez tous) essayée le
 2026-12-30. 2.5.0 (Suivre les communes) : coche bien les communes en jeu. 2.6.0 (synchro rapide, Terminer) essayée le 2026-12-30.
-2.7.0 (croix, redimensionnement) simulée, **pas encore essayée en jeu ; rien de publié**.
+2.7.0 (croix, redimensionnement) essayée le même jour. **Rien de publié**.
 
 ## Architecture
 
@@ -60,9 +60,9 @@ Ne pas écrire dans ses données (`ctUntracked`). Le contrôle de `TrackOnly` no
 
 Synchro rapide vue le 2026-12-30 : partage, 2 s, puis suivi, sur les deux clients.
 
-Fenêtre : `PolypodeQuetesDB.width` / `height` seulement si choisies à la poignée ; sinon hauteur selon le contenu.
+Fenêtre : `PolypodeQuetesDB.width` / `height` : `false` tant que rien n'est choisi à la poignée ; hauteur alors selon le contenu.
 
-À vérifier : croix et poignée (2.7.0) ; Arrêter depuis l'autre client ; attente (`frame.waiter`, notée « attente : » au journal d'essai) à la connexion, au groupement et
+À vérifier : envoi des réglages par Polypode Profil 3.24 ; Arrêter depuis l'autre client ; attente (`frame.waiter`, notée « attente : » au journal d'essai) à la connexion, au groupement et
 pendant Synchro ; personnage groupé sans le module.
 
 ## Dépendances vers Polypode (API publique utilisée)
@@ -78,8 +78,8 @@ doit rester compatible, ou ce fichier doit suivre.
 ## Reste à faire
 
 - Essais Retail (jonction à créer).
-- À la publication : `MODULES` de `../Polypode/tools/publier_paquet.py`, `SOURCES` de
-  `../Polypode_Profil/Reglages.lua` (sans `PolypodeQuetesKeep`, qui est une donnée), README de Polypode, page CurseForge.
+- `PolypodeQuetesDB` est sauvegardé et envoyé par Polypode Profil 3.24 (`SOURCES`) ; `PolypodeQuetesKeep`, une donnée, non.
+- À la publication : `MODULES` de `../Polypode/tools/publier_paquet.py`, README de Polypode, page CurseForge.
 
 ## Après chaque modification
 
