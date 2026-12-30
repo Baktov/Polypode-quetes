@@ -17,7 +17,7 @@ jeu, trop courte. 2.4.0 (groupes, bilan, attente chez tous) essayée le
 2026-12-30. 2.5.0 (Suivre les communes) : coche bien les communes en jeu. 2.6.0 (synchro rapide, Terminer) essayée le 2026-12-30.
 2.7.0 (croix, redimensionnement) essayée le même jour. Essai Retail bon le même jour.
 2.8.0 (campagne, importante, légendaire, arme prodigieuse non cochées d'office : `SpecialMark`, marques 16 à 128 ;
-une arme prodigieuse avait été abandonnée à l'essai) simulée. **Rien de publié**.
+une arme prodigieuse avait été abandonnée à l'essai) simulée, publiée le 2026-12-30 (GitHub et paquet CurseForge).
 
 ## Architecture
 
