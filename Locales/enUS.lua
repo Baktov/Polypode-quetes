@@ -72,6 +72,8 @@ P.AddTranslations(ns.L, "enUS", {
 	["Synchro"] = "Sync",
 	["Nettoyer"] = "Clean up",
 	["Abandonner"] = "Abandon",
+	["Glisser : redimensionner"] = "Drag: resize",
+	["Double-clic : taille automatique"] = "Double-click: automatic size",
 	["Terminer"] = "Done",
 	["Synchro rapide"] = "Quick sync",
 	["Maj + clic droit sur le bouton Quêtes de Polypode."] = "Shift + right-click on Polypode's Quests button.",

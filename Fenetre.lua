@@ -20,11 +20,15 @@ local DEFAULTS = {
 	border = true, -- bordure
 }
 
-local WIDTH = 420
+local WIDTH = 440 -- largeur par défaut
+local MIN_WIDTH = 380
+local MIN_ROWS = 3 -- lignes visibles au moins
+local CLOSE = 20 -- croix de fermeture
+local GRIP = 12 -- poignée de redimensionnement
 local PADDING = 8
 local LINE = 20
 local ACTIONS = 30 -- hauteur de la rangée des boutons
-local RIGHT_MAX = 220 -- largeur maximale du texte à droite d'une ligne
+local RIGHT_SHARE = 0.52 -- part de la largeur que le texte à droite d'une ligne peut prendre
 local MAX_ROWS = 16
 local WAIT_ROWS = 4 -- hauteur minimale pendant une attente
 local SORTS = { "count", "name", "level" }
@@ -226,8 +230,9 @@ local function Decorate(row, item)
 	end
 	row.states:SetWidth(0) -- largeur du texte, plafonnée
 	row.states:SetText(RightText(item))
-	if row.states:GetStringWidth() > RIGHT_MAX then
-		row.states:SetWidth(RIGHT_MAX)
+	local rightMax = frame:GetWidth() * RIGHT_SHARE
+	if row.states:GetStringWidth() > rightMax then
+		row.states:SetWidth(rightMax)
 	end
 end
 
@@ -476,12 +481,70 @@ local function SavePosition()
 	end
 end
 
+-- Poignée en bas à droite : largeur et hauteur (liste repliée : largeur seule), gardées par personnage.
+-- Sans hauteur choisie, la fenêtre suit le nombre de quêtes ; un double-clic y revient.
+local function CreateGrip()
+	local grip = CreateFrame("Button", nil, frame)
+	grip:SetSize(GRIP, GRIP)
+	grip:SetPoint("BOTTOMRIGHT", -1, 1)
+	grip:SetFrameLevel(frame:GetFrameLevel() + 30) -- au-dessus de l'attente
+	grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+	grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+	grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+	local startWidth, startHeight
+	local function Stop()
+		if not frame.sizing then
+			return
+		end
+		frame.sizing = nil
+		frame:StopMovingOrSizing()
+		SavePosition()
+		local width, height = frame:GetSize()
+		-- Simple clic : rien n'a changé, la hauteur automatique reste.
+		if math.abs(width - startWidth) > 1 then
+			PolypodeQuetesDB.width = width
+		end
+		if math.abs(height - startHeight) > 1 and frame.list:IsShown() then
+			PolypodeQuetesDB.height = height
+		end
+		ns.Refresh()
+	end
+	grip:SetScript("OnMouseDown", function(_, mouseButton)
+		if mouseButton ~= "LeftButton" then
+			return
+		end
+		SavePosition() -- coin haut-gauche fixe
+		startWidth, startHeight = frame:GetSize()
+		local left, top = frame:GetLeft() or 0, frame:GetTop() or UIParent:GetHeight()
+		frame:SetResizeBounds(MIN_WIDTH, math.min(frame.minHeight, startHeight),
+			math.max(UIParent:GetWidth() - left, MIN_WIDTH), math.max(top, startHeight))
+		frame.sizing = true
+		frame:StartSizing(frame.list:IsShown() and "BOTTOMRIGHT" or "RIGHT", true)
+	end)
+	grip:SetScript("OnMouseUp", Stop)
+	grip:SetScript("OnHide", Stop)
+	grip:SetScript("OnDoubleClick", function()
+		Stop()
+		PolypodeQuetesDB.width, PolypodeQuetesDB.height = nil, nil
+		frame:SetWidth(WIDTH)
+		ns.Refresh()
+	end)
+	grip:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(L["Glisser : redimensionner"])
+		GameTooltip:AddLine(L["Double-clic : taille automatique"], 1, 1, 1)
+		P.ShowTooltip()
+	end)
+	grip:SetScript("OnLeave", GameTooltip_Hide)
+	frame.grip = grip
+end
+
 local function Build()
 	local settings = QuetesSettings()
 	frame = CreateFrame("Frame", "PolypodeQuetesFrame", UIParent, "BackdropTemplate")
 	frame:Hide()
 	frame.buttons = {}
-	frame:SetSize(WIDTH, LINE + ACTIONS + PADDING)
+	frame:SetSize(math.max(MIN_WIDTH, math.min(settings.width or WIDTH, UIParent:GetWidth())), LINE + ACTIONS + PADDING)
 	if settings.x then
 		frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", settings.x, settings.y)
 	else
@@ -489,6 +552,7 @@ local function Build()
 	end
 	frame:SetClampedToScreen(true)
 	frame:SetMovable(true)
+	frame:SetResizable(true)
 	frame:EnableMouse(true)
 	frame:RegisterForDrag("LeftButton")
 	frame:SetScript("OnDragStart", frame.StartMoving)
@@ -501,12 +565,24 @@ local function Build()
 	frame.title = frame:CreateFontString(nil, "OVERLAY", Font("GameFontNormal"))
 	frame.title:SetPoint("TOPLEFT", PADDING, -PADDING / 2)
 	frame.title:SetHeight(LINE)
+	frame.title:SetJustifyH("LEFT")
+	frame.title:SetWordWrap(false)
+
+	frame.closeButton = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+	frame.closeButton:SetSize(CLOSE, CLOSE)
+	frame.closeButton:SetPoint("TOPRIGHT", -PADDING / 2, -PADDING / 2)
+	frame.closeButton:SetScript("OnClick", function()
+		P.ToggleQuetes()
+	end)
+	if P.SkinCloseButton then
+		P.SkinCloseButton(frame.closeButton)
+	end
 
 	frame.listButton = CreateTextButton(function()
 		settings.listShown = not settings.listShown
 		ns.Refresh()
 	end, { L["Déplie ou replie la liste des quêtes."] })
-	frame.listButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2)
+	frame.listButton:SetPoint("RIGHT", frame.closeButton, "LEFT", -4, 0)
 	frame.helpButton = CreateTextButton(nil, {})
 	SetLabel(frame.helpButton, "?")
 	frame.helpButton:SetWidth(LINE)
@@ -562,7 +638,6 @@ local function Build()
 	-- En bas : attente (liste repliée), personnage sans réponse, bilan ; sur autant de lignes qu'il faut.
 	frame.status = frame:CreateFontString(nil, "OVERLAY", Font("GameFontHighlightSmall"))
 	frame.status:SetPoint("BOTTOMLEFT", PADDING, PADDING / 2 + 2)
-	frame.status:SetWidth(WIDTH - 2 * PADDING)
 	frame.status:SetJustifyH("LEFT")
 
 	frame.list = CreateFrame("Frame", nil, frame)
@@ -589,9 +664,14 @@ local function Build()
 	waiter.text:SetPoint("TOP", waiter, "CENTER", 0, -2)
 	waiter.detail = waiter:CreateFontString(nil, "OVERLAY", Font("GameFontHighlightSmall"))
 	waiter.detail:SetPoint("TOP", waiter.text, "BOTTOM", 0, -3)
-	waiter.detail:SetWidth(WIDTH - 4 * PADDING)
 	waiter.detail:SetWordWrap(false)
 	frame.waiter = waiter
+	CreateGrip()
+	frame:SetScript("OnSizeChanged", function()
+		if frame.sizing then
+			ns.Refresh() -- textes recoupés à la nouvelle largeur
+		end
+	end)
 	P.ui.quetesFrame = frame
 	if P.OnThemeChanged then
 		P.OnThemeChanged(Paint)
@@ -741,20 +821,24 @@ local function RefreshNow()
 	frame.trackButton:SetEnabled(not busy and not loading)
 	frame.helpButton:ClearAllPoints()
 	if ticks then
-		frame.helpButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2)
+		frame.helpButton:SetPoint("RIGHT", frame.closeButton, "LEFT", -4, 0)
 	else
 		frame.helpButton:SetPoint("RIGHT", frame.listButton, "LEFT", -4, 0)
 	end
+	frame.title:SetPoint("RIGHT", frame.trackButton:IsShown() and frame.trackButton or frame.helpButton, "LEFT", -6, 0)
 	frame.list:SetShown(listShown)
 	frame.list:SetAlpha(waitText and 0.2 or 1)
 	frame.waiter:SetShown(listShown and waitText ~= nil)
 	frame.waiter.text:SetText(waitText or "")
 	frame.waiter.detail:SetText(waitDetail or "")
 	frame.status:SetShown(status ~= nil)
+	frame.status:SetWidth(frame:GetWidth() - 2 * PADDING - GRIP)
+	frame.waiter.detail:SetWidth(frame:GetWidth() - 4 * PADDING)
 	frame.status:SetText(status or "")
 
 	local top = PADDING / 2 + LINE + ACTIONS
 	local height, bottom = top, status and math.ceil(frame.status:GetStringHeight()) + 6 or 0
+	frame.minHeight = top + MIN_ROWS * LINE + 8 + bottom + PADDING / 2
 	if listShown then
 		height = height + math.max(waitText and WAIT_ROWS or 1, math.min(#items, MAX_ROWS)) * LINE + 8
 		frame.list:ClearAllPoints()
@@ -762,7 +846,13 @@ local function RefreshNow()
 		frame.list:SetPoint("BOTTOMRIGHT", 0, bottom)
 		P.SetListData(frame.list, items)
 	end
-	frame:SetHeight(height + bottom + PADDING / 2)
+	if not frame.sizing then
+		height = height + bottom + PADDING / 2
+		if listShown and settings.height then -- hauteur choisie à la poignée
+			height = math.max(math.min(settings.height, UIParent:GetHeight()), frame.minHeight)
+		end
+		frame:SetHeight(height)
+	end
 	Paint()
 end
 

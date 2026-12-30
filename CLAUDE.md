@@ -14,8 +14,8 @@ reste et couvre aussi les personnages déconnectés ; la 2.0 est une réécritur
 « toujours conserver » essayés le 2026-12-30. 2.2.0 : mode solo
 essayé en jeu. 2.3.0 : attente vue en
 jeu, trop courte. 2.4.0 (groupes, bilan, attente chez tous) essayée le
-2026-12-30. 2.5.0 (Suivre les communes) : coche bien les communes en jeu. 2.6.0 (synchro rapide, Terminer) simulée,
-**pas encore essayée en jeu ; rien de publié**.
+2026-12-30. 2.5.0 (Suivre les communes) : coche bien les communes en jeu. 2.6.0 (synchro rapide, Terminer) essayée le 2026-12-30.
+2.7.0 (croix, redimensionnement) simulée, **pas encore essayée en jeu ; rien de publié**.
 
 ## Architecture
 
@@ -54,10 +54,15 @@ Vu en 2.4.0 : attente de 1 s après `/reload`, levée à la même seconde sur le
 
 Suivi : EllesmereUIQuestTracker (activé chez Prune et Tuon, `autoTrackZone` dans leur profil) a sa propre liste : les
 quêtes suivies **plus toutes celles de la zone**, même non suivies (`BuildList`, `_Custom.lua`). Une quête
-décochée par `RemoveQuestWatch` peut donc y rester affichée : lu dans son code, pas encore confirmé en jeu.
+décochée par `RemoveQuestWatch` peut donc y rester affichée. Côté jeu, le décochage marche et tient (Prune 11,
+Tuon 5, « encore cochées : aucune » 9 min après) ; l'affichage par EllesmereUI est lu dans son code.
 Ne pas écrire dans ses données (`ctUntracked`). Le contrôle de `TrackOnly` note « encore cochées : ».
 
-À vérifier : Suivre les communes (« suivi : » et « suivi, contrôle : » au journal d'essai) ; synchro rapide fenêtre fermée ; Arrêter depuis l'autre client ; attente (`frame.waiter`, notée « attente : » au journal d'essai) à la connexion, au groupement et
+Synchro rapide vue le 2026-12-30 : partage, 2 s, puis suivi, sur les deux clients.
+
+Fenêtre : `PolypodeQuetesDB.width` / `height` seulement si choisies à la poignée ; sinon hauteur selon le contenu.
+
+À vérifier : croix et poignée (2.7.0) ; Arrêter depuis l'autre client ; attente (`frame.waiter`, notée « attente : » au journal d'essai) à la connexion, au groupement et
 pendant Synchro ; personnage groupé sans le module.
 
 ## Dépendances vers Polypode (API publique utilisée)

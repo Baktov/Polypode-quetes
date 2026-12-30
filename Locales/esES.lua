@@ -72,6 +72,8 @@ P.AddTranslations(ns.L, "esES", {
 	["Synchro"] = "Sincronizar",
 	["Nettoyer"] = "Limpiar",
 	["Abandonner"] = "Abandonar",
+	["Glisser : redimensionner"] = "Arrastrar: cambiar el tamaño",
+	["Double-clic : taille automatique"] = "Doble clic: tamaño automático",
 	["Terminer"] = "Terminar",
 	["Synchro rapide"] = "Sincronización rápida",
 	["Maj + clic droit sur le bouton Quêtes de Polypode."] = "Mayús + clic derecho en el botón Misiones de Polypode.",

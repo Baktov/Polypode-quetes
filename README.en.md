@@ -46,6 +46,8 @@ answer within 30 seconds is named at the bottom.
 - **Shift + right-click** on the **Quests** button (floating bar or Polypode window): **quick sync**, without
   opening the window: shares what is missing, then tracks only the common quests, with no cleanup preview.
   **Right-click** alone: options.
+- **Cross**: closes the window. **Handle** at the bottom right: resizes it (size kept for each character);
+  **double-click** it to return to the automatic size, based on the number of quests.
 - **?**: on hover, sums up the rules.
 
 The list has three groups, collapsed or expanded by clicking their heading:
