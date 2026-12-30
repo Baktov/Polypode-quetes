@@ -237,9 +237,23 @@ end
 
 -- ATTENTE DES JOURNAUX ------------------------------------------------------------------------
 
-local ASK_DELAY = 4 -- secondes avant de redemander un journal
-local WAIT_MAX = 12 -- secondes avant de ne plus l'attendre (module absent ou désactivé)
+local ASK_DELAY = 0.5 -- secondes avant de demander un journal qui manque
+local ASK_INTERVAL = 3 -- secondes entre deux demandes
+local WAIT_MAX = 30 -- secondes avant de ne plus l'attendre (module absent ou désactivé)
 local waitingSince = {} -- [clé] = GetTime() du début de l'attente
+
+-- Demande son journal à key, encore et encore : après un /reload, l'autre client peut être sourd
+-- quelques secondes. Sans demande, il n'arrivait qu'après toute la synchro de Polypode (15 s).
+local function AskLog(key, since)
+	if waitingSince[key] ~= since or logs[key] or GetTime() - since >= WAIT_MAX then
+		return
+	end
+	ns.Trace("journal demandé à " .. key)
+	ns.Send("Q", nil, key)
+	C_Timer.After(ASK_INTERVAL, function()
+		AskLog(key, since)
+	end)
+end
 
 -- Personnages dont le journal doit encore arriver, et ceux qui n'ont pas répondu : groupés,
 -- connectés, d'un compte reconnu (token : ils ont Polypode).
@@ -258,10 +272,7 @@ function ns.GetWaiting()
 					local since = now
 					waitingSince[key] = since
 					C_Timer.After(ASK_DELAY, function()
-						if waitingSince[key] == since and not logs[key] then
-							ns.Trace("journal redemandé à " .. key)
-							ns.Send("Q", nil, key)
-						end
+						AskLog(key, since)
 					end)
 					C_Timer.After(WAIT_MAX, ns.Refresh)
 				end
@@ -416,7 +427,7 @@ P.RegisterMessageHandler(MESSAGE_TYPE, function(rest, sender)
 	if key and handlers[operation or ""] and key ~= P.GetCharKey() and P.IsSender(sender, key) then
 		handlers[operation](key, arguments or "")
 	end
-end)
+end, true) -- urgent : passe avant la synchro de Polypode (2.41)
 
 P.RegisterPeerCallback(function(sender)
 	Publish(sender) -- un client s'annonce : il reçoit notre journal

@@ -29,23 +29,27 @@ Requires **Polypode 2.36** or later.
 The **Quests** button of Polypode or `/poly quests` opens the window. Only characters **in the
 group**, online, whose account is recognized by Polypode and who have this module are compared.
 
-While the quest logs of the other characters have not arrived, and during sharing or cleanup, the window
-shows a waiting indicator and its buttons are disabled (except **Stop**). A character that does not answer
-within 12 seconds is named at the bottom of the window.
+**Sync** does it all: it shares the missing quests (each character in turn, accepted automatically), then
+opens the cleanup preview. The summary stays at the bottom of the window: how many quests were accepted,
+refused and why, abandoned.
 
-- **Sync**: shares everything that is missing, then opens the cleanup preview.
-- **Share**: each character in turn shares the quests the others are missing; they are accepted
-  automatically. Sharing waits for combat to end. **Stop** interrupts it.
-- **Clean up**: opens the preview of the quests that not everyone has and that sharing will not fix.
+Until the quest logs of the other characters have arrived, and during sharing or cleanup, the window shows
+a waiting indicator **on every character**; **Stop** works from any of them. A character that does not
+answer within 30 seconds is named at the bottom.
+
+- **More...**: share only, clean up only, list order (characters, name, level).
 - **List** / **Collapse**: expands or collapses the list.
-- **Show**: all quests, or only those that not every character has.
-- **Sort**: number of characters who have it, name or level.
-- **?**: on hover, sums up the rules: what is shown, what Share, Clean up and Sync do, who abandons what.
+- **?**: on hover, sums up the rules.
 
-On each row, the first letters of each character take the color of its state: yellow in progress,
-green complete, red missing, orange sharing refused, gray already turned in. The tooltip gives the
-details (progress, reason of the refusal). A **click** opens the menu: share this quest, or have one
-character or all of them abandon it, after confirmation, or **always keep** it.
+The list has three groups, collapsed or expanded by clicking their heading:
+
+- **To share**: the row says who lacks the quest;
+- **Cannot be shared**: the row says why, for each character (level too low, missing prerequisite quest,
+  cannot be shared, already turned in...);
+- **In common** (collapsed at first): name in yellow, in progress; in green, complete.
+
+The tooltip gives the details (progress, reason of the refusal). A **click** on a quest opens the menu:
+share it, have one character or all of them abandon it, after confirmation, or **always keep** it.
 
 ### Clean up
 
@@ -60,7 +64,7 @@ The window and its button are not available in Polypode's **solo mode**.
 
 ## How it works
 
-- A refused share (level too low, missing prerequisite...) is not tried again by **Share** until the
+- A refused share (level too low, missing prerequisite...) is not tried again by **Sync** until the
   character gains a level or turns in a quest, or until the next `/reload`. The menu of a quest lets
   you try again.
 - The game does not flag class or profession quests: they are recognized by the quest log header they

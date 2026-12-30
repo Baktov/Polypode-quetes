@@ -144,7 +144,13 @@ end
 
 -- CONDUITE ------------------------------------------------------------------------------------
 
-local run -- { jobs, total, done, accepted, refusedCount, full, current, onDone }
+local run -- { jobs, total, done, accepted, refusedCount, codes, full, current, onDone }
+-- ns.lastShare : bilan du dernier partage, { accepted, refused, codes = { [code] = nombre }, stopped }.
+
+local function CountRefusal(code, count)
+	run.refusedCount = run.refusedCount + (count or 1)
+	run.codes[code] = (run.codes[code] or 0) + (count or 1)
+end
 
 -- Personnages à qui il manque la quête et qui peuvent la recevoir. force : malgré un refus retenu.
 local function Targets(questID, ownerKey, participants, force)
@@ -186,6 +192,7 @@ local NextJob
 -- completed : partage mené au bout (sinon arrêté) ; la suite prévue (Synchro) n'a lieu qu'alors.
 local function Finish(message, completed)
 	local onDone = completed and run.onDone
+	ns.lastShare = { accepted = run.accepted, refused = run.refusedCount, codes = run.codes, stopped = not completed }
 	run = nil
 	Notify(message)
 	ns.Trace(message)
@@ -193,6 +200,7 @@ local function Finish(message, completed)
 	if onDone then
 		onDone()
 	end
+	ns.Announce()
 end
 
 local function AnyoneInCombat(participants)
@@ -224,7 +232,7 @@ local function EndJob(job)
 			table.insert(run.jobs, job.retry == "COMBAT" and 1 or #run.jobs + 1, job)
 			run.done = run.done - 1
 		else
-			run.refusedCount = run.refusedCount + 1
+			CountRefusal(job.retry)
 		end
 		job.retry = nil
 	end
@@ -241,6 +249,7 @@ function NextJob()
 	end
 	if #run.jobs > 0 and AnyoneInCombat(participants) then
 		run.waiting = true
+		ns.Announce()
 		ns.Refresh()
 		C_Timer.After(COMBAT_RETRY, NextJob)
 		return
@@ -278,25 +287,29 @@ function NextJob()
 		if run and run.current == job and job.waitingFor == waitingFor then
 			for key in pairs(waitingFor) do
 				ns.Trace("pas de réponse de " .. key .. " pour " .. job.questID)
-				run.refusedCount = run.refusedCount + 1
+				CountRefusal("NONE")
 			end
 			EndJob(job)
 		end
 	end)
+	ns.Announce()
 	ns.Refresh()
 end
 
 -- onDone (facultatif) : appelé à la fin d'un partage complet, ou s'il n'y a rien à partager.
 local function Start(jobs, onDone)
+	ns.lastShare, ns.lastClean = nil, nil
 	if #jobs == 0 then
 		if onDone then
+			ns.lastShare = { accepted = 0, refused = 0, codes = {} }
 			onDone()
+			ns.Announce()
 		else
 			Notify(L["Rien à partager."])
 		end
 		return
 	end
-	run = { onDone = onDone, jobs = jobs, total = #jobs, done = 0, accepted = 0, refusedCount = 0, full = {} }
+	run = { onDone = onDone, jobs = jobs, total = #jobs, done = 0, accepted = 0, refusedCount = 0, codes = {}, full = {} }
 	NextJob()
 end
 
@@ -309,7 +322,7 @@ end
 -- Partage tout ce qui manque (refus retenus laissés de côté), ou arrête ce qui est en cours.
 function ns.ToggleShareAll(onDone)
 	if ns.IsBusy() then
-		ns.Stop()
+		ns.RequestStop()
 		return
 	end
 	if #ns.GetWaiting() > 0 then
@@ -342,6 +355,13 @@ function ns.ShareQuest(questID)
 		job.force = true
 	end
 	Start({ job })
+end
+
+-- Partage en cours : quêtes traitées et total, ou nil.
+function ns.GetShareProgress()
+	if run then
+		return run.done, run.total
+	end
 end
 
 -- Partage en cours : texte d'état, ou nil.
@@ -411,7 +431,7 @@ function handlers.F(ownerKey, arguments)
 			if code == "COMBAT" then
 				job.retry = "COMBAT"
 			else
-				run.refusedCount = run.refusedCount + #job.targets
+				CountRefusal(code, #job.targets)
 			end
 			EndJob(job)
 		end
@@ -428,7 +448,7 @@ function handlers.F(ownerKey, arguments)
 		if code == "BUSY" then
 			job.retry = "BUSY"
 		else
-			run.refusedCount = run.refusedCount + 1
+			CountRefusal(code)
 		end
 		if code == "LOG_FULL" then
 			run.full[key] = true -- journal plein : inutile de lui proposer la suite

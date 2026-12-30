@@ -12,15 +12,19 @@ end
 local DEFAULTS = {
 	shown = false, -- fenêtre ouverte
 	listShown = true, -- liste dépliée
-	onlyUncommon = false, -- seulement les quêtes que tous n'ont pas
+	shareFolded = false, -- groupes de la liste repliés
+	blockedFolded = false,
+	commonFolded = true,
 	sort = "count", -- count, name ou level
 	background = true, -- fond
 	border = true, -- bordure
 }
 
-local WIDTH = 380
+local WIDTH = 420
 local PADDING = 8
 local LINE = 20
+local ACTIONS = 30 -- hauteur de la rangée des boutons
+local RIGHT_MAX = 220 -- largeur maximale du texte à droite d'une ligne
 local MAX_ROWS = 16
 local WAIT_ROWS = 4 -- hauteur minimale pendant une attente
 local SORTS = { "count", "name", "level" }
@@ -46,6 +50,18 @@ local REFUSALS = {
 	WRONG_FACTION = L["autre faction"],
 	LOW_FACTION = L["réputation trop basse"],
 	INVALID = L["conditions non remplies"],
+	BUSY = L["occupé"],
+	NONE = L["sans réponse"],
+}
+
+-- Groupes de la liste, dans l'ordre ; setting : réglage qui retient s'il est replié.
+local SECTIONS = {
+	{ key = "share", setting = "shareFolded", label = L["À partager"],
+		tooltip = L["Synchro les propose aux personnages à qui elles manquent."] },
+	{ key = "blocked", setting = "blockedFolded", label = L["Impossible à partager"],
+		tooltip = L["La raison est écrite sur chaque ligne. Nettoyer propose de les abandonner."] },
+	{ key = "common", setting = "commonFolded", label = L["Communes"],
+		tooltip = L["Tous les personnages ont ces quêtes. Nom en jaune : en cours ; en vert : terminée."] },
 }
 
 local frame
@@ -65,20 +81,14 @@ local SORT_FUNCTIONS = {
 	end,
 }
 
+-- Lignes de la liste : par groupe, un en-tête ({ section, total, folded }) puis ses quêtes ; seul
+-- personnage : ses quêtes, sans groupe. Renvoie aussi le nombre de communes et le total.
 local function BuildItems(participants)
-	local settings, items, common = QuetesSettings(), {}, 0
+	local settings, rows = QuetesSettings(), {}
+	local groups = { share = {}, blocked = {}, common = {} }
 	local list = ns.GetQuestList(participants)
-	for _, item in ipairs(list) do
-		if item.count == #participants then
-			common = common + 1
-		end
-		if item.count < #participants or not settings.onlyUncommon then
-			item.participants = participants
-			items[#items + 1] = item
-		end
-	end
 	local first = SORT_FUNCTIONS[settings.sort]
-	table.sort(items, function(a, b)
+	table.sort(list, function(a, b)
 		if first then
 			if first(a, b) then
 				return true
@@ -91,7 +101,27 @@ local function BuildItems(participants)
 		end
 		return a.questID < b.questID
 	end)
-	return items, common, #list
+	for _, item in ipairs(list) do
+		item.participants = participants
+		item.group = item.count == #participants and "common" or ns.NeedsShare(item.questID, participants) and "share"
+			or "blocked"
+		table.insert(groups[item.group], item)
+	end
+	if #participants < 2 then
+		return list, 0, #list
+	end
+	for _, section in ipairs(SECTIONS) do
+		local items = groups[section.key]
+		if #items > 0 then
+			rows[#rows + 1] = { section = section, total = #items, folded = settings[section.setting] }
+			if not settings[section.setting] then
+				for _, item in ipairs(items) do
+					rows[#rows + 1] = item
+				end
+			end
+		end
+	end
+	return rows, #groups.common, #list
 end
 
 local function MarkText(marks)
@@ -119,31 +149,92 @@ local REASONS = {
 local ticks
 
 local function FormatItem(item)
-	if item.owners then
+	if item.section then
+		return string.format("|cffffd200%s  %s (%d)|r", item.folded and "+" or "-", item.section.label, item.total)
+	elseif item.owners then
 		return string.format("%s |cff909090%d|r  %s%s", ticks and ticks[item.questID] and "|cff40ff40[x]|r" or "[  ]", item.level,
 			item.title, item.reason and (" |cffa0a0a0(" .. REASONS[item.reason] .. ")|r") or "")
 	end
-	local color = MarkText(item.marks) and "|cffa0a0a0" or "|cffffffff"
-	return string.format("|cff909090%d|r  %s%s|r", item.level, color, item.title)
+	return string.format("|cff909090%d|r  |cffffffff%s|r", item.level, item.title)
 end
 
--- À droite de la ligne : les trois premières lettres de chaque personnage, à la couleur de son état.
+-- Prénom seul : les lignes sont courtes.
+local function FirstName(key)
+	local entry = P.GetCharacter(key)
+	return entry and entry.name or P.GetDisplayName(key)
+end
+
+-- Pourquoi il manque à un personnage une quête que le partage ne peut pas lui donner.
+local function MissingReason(item, key)
+	local state = ns.GetState(key, item.questID)
+	if state == "refused" then
+		return REFUSALS[ns.GetRefusal(key, item.questID)] or STATES.refused.label
+	elseif state == "done" then
+		return STATES.done.label
+	end
+	return MarkText(item.marks) or L["non partageable"]
+end
+
+-- À droite de la ligne, selon le groupe : à qui elle manque, pourquoi, ou qui l'a.
+local function RightText(item)
+	local parts = {}
+	if item.section then
+		return ""
+	elseif item.owners then
+		for i, key in ipairs(item.owners) do
+			parts[i] = FirstName(key)
+		end
+		return table.concat(parts, ", ")
+	elseif item.group == "share" then
+		for _, key in ipairs(item.participants) do
+			if ns.GetState(key, item.questID) == "missing" then
+				parts[#parts + 1] = FirstName(key)
+			end
+		end
+		return "|c" .. STATES.missing.color .. L["manque à %s"]:format(table.concat(parts, ", ")) .. "|r"
+	elseif item.group == "blocked" then
+		local names, reasons = {}, {} -- personnages regroupés par raison
+		for _, key in ipairs(item.participants) do
+			if not ns.GetQuest(key, item.questID) then
+				local reason = MissingReason(item, key)
+				if not names[reason] then
+					names[reason] = {}
+					reasons[#reasons + 1] = reason
+				end
+				table.insert(names[reason], FirstName(key))
+			end
+		end
+		for i, reason in ipairs(reasons) do
+			parts[i] = table.concat(names[reason], ", ") .. " : " .. reason
+		end
+		return "|c" .. STATES.refused.color .. table.concat(parts, " ; ") .. "|r"
+	elseif #item.participants > 1 then
+		for i, key in ipairs(item.participants) do
+			parts[i] = "|c" .. STATES[ns.GetState(key, item.questID)].color .. FirstName(key) .. "|r"
+		end
+	end
+	return table.concat(parts, " ")
+end
+
 local function Decorate(row, item)
 	if not row.states then
 		row.states = row:CreateFontString(nil, "OVERLAY", Font("GameFontHighlightSmall"))
 		row.states:SetPoint("RIGHT", -4, 0)
+		row.states:SetJustifyH("RIGHT")
+		row.states:SetWordWrap(false)
 		row.text:SetPoint("RIGHT", row.states, "LEFT", -6, 0)
 	end
-	local parts = {}
-	for _, key in ipairs(item.participants) do
-		local name = P.GetDisplayName(key)
-		local short = name:match("^[%z\1-\127\194-\244][\128-\191]*[%z\1-\127\194-\244]?[\128-\191]*[%z\1-\127\194-\244]?[\128-\191]*")
-		parts[#parts + 1] = "|c" .. STATES[ns.GetState(key, item.questID)].color .. (short or name) .. "|r"
+	row.states:SetWidth(0) -- largeur du texte, plafonnée
+	row.states:SetText(RightText(item))
+	if row.states:GetStringWidth() > RIGHT_MAX then
+		row.states:SetWidth(RIGHT_MAX)
 	end
-	row.states:SetText(table.concat(parts, " "))
 end
 
 local function ItemTooltip(item)
+	if item.section then
+		return { item.section.label, item.section.tooltip }
+	end
 	local lines = { item.title }
 	local mark = item.reason and REASONS[item.reason] or MarkText(item.marks)
 	if mark then
@@ -201,7 +292,10 @@ end
 
 -- Clic sur une ligne : menu, ou dans l'aperçu cocher (gauche) et conserver (droit).
 local function OnRowClick(item, mouseButton)
-	if not item.owners then
+	if item.section then
+		QuetesSettings()[item.section.setting] = not item.folded
+		ns.Refresh()
+	elseif not item.owners then
 		OpenMenu(item)
 	elseif mouseButton == "RightButton" then
 		ns.SetKept(item.questID, not ns.IsKept(item.questID))
@@ -249,16 +343,17 @@ local function Paint()
 end
 
 -- Règles du module, dans l'infobulle du « ? » : { titre, lignes... }.
-local function StateLabel(state)
-	return "|c" .. STATES[state].color .. STATES[state].label .. "|r"
-end
-
 local HELP = {
+	{ L["Synchro"],
+		L["Partage ce qui manque, puis ouvre l'aperçu du nettoyage."],
+		L["Le bilan reste affiché en bas de la fenêtre."],
+		L["Si le partage est arrêté, l'aperçu ne s'ouvre pas."] },
 	{ L["Affichage"],
 		L["Quêtes des personnages groupés, connectés, avec ce module."],
-		L["À droite, chaque personnage à la couleur de son état :"],
-		StateLabel("active") .. " - " .. StateLabel("ready") .. " - " .. StateLabel("missing"),
-		StateLabel("refused") .. " - " .. StateLabel("done") },
+		L["À partager : à qui la quête manque."],
+		L["Impossible à partager : la raison pour chaque personnage."],
+		L["Communes : nom en jaune, en cours ; en vert, terminée."],
+		L["Clic sur un titre : replier ou déplier."] },
 	{ L["Partager"],
 		L["Chaque personnage partage ce qui manque aux autres."],
 		L["Les quêtes sont acceptées automatiquement."],
@@ -270,13 +365,11 @@ local HELP = {
 		L["Décochées : classe, métier, commencée, terminée, déjà rendue par un autre, partage refusé."],
 		L["Quêtes de métier : parfois non reconnues, vérifiez l'aperçu."],
 		L["Après confirmation, chaque personnage abandonne les quêtes cochées qu'il a."] },
-	{ L["Synchro"],
-		L["Partage ce qui manque, puis ouvre l'aperçu du nettoyage."],
-		L["Si le partage est arrêté, l'aperçu ne s'ouvre pas."] },
 	{ L["Quête par quête"],
 		L["Clic : partager, faire abandonner à un personnage ou à tous, toujours conserver."],
 		L["Une quête conservée n'est jamais abandonnée par Nettoyer ; ce choix vaut pour tous vos comptes."] },
-	{ L["Combat"],
+	{ L["Pendant une synchro"],
+		L["L'attente s'affiche chez tous ; Arrêter marche depuis n'importe lequel."],
 		L["Partage et nettoyage attendent la fin du combat."] },
 }
 
@@ -293,10 +386,8 @@ local function CreateTextButton(onClick, tooltip)
 		self.label:SetTextColor(ThemeColor("accent", 1, 0.82, 0))
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:AddLine(self.label:GetText())
-		if not ticks then -- dans l'aperçu, les boutons ont un autre rôle : le libellé suffit
-			for _, line in ipairs(tooltip) do
-				GameTooltip:AddLine(line, 1, 1, 1)
-			end
+		for _, line in ipairs(tooltip) do
+			GameTooltip:AddLine(line, 1, 1, 1)
 		end
 		P.ShowTooltip()
 	end)
@@ -311,6 +402,52 @@ end
 local function SetLabel(button, text)
 	button.label:SetText(text)
 	button:SetWidth(button.label:GetStringWidth() + 4)
+end
+
+-- Bouton d'action, à l'apparence des boutons de Polypode. lines() : lignes de son infobulle.
+local function CreateActionButton(onClick, lines)
+	local button = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+	button:SetHeight(24)
+	button:SetScript("OnClick", onClick)
+	button:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:AddLine(self:GetText())
+		for _, line in ipairs(lines()) do
+			GameTooltip:AddLine(line, 1, 1, 1)
+		end
+		P.ShowTooltip()
+	end)
+	button:SetScript("OnLeave", GameTooltip_Hide)
+	if P.SkinButton then
+		P.SkinButton(button)
+	end
+	return button
+end
+
+-- Menu « Autres... » : une seule des deux moitiés de Synchro, et le tri.
+local function OpenActionsMenu(owner)
+	local function Generator(_, root)
+		root:CreateButton(L["Partager seulement"], function()
+			ns.ToggleShareAll()
+		end)
+		root:CreateButton(L["Nettoyer seulement"], function()
+			ns.Clean()
+		end)
+		root:CreateDivider()
+		for _, sort in ipairs(SORTS) do
+			root:CreateRadio(SORT_LABELS[sort], function()
+				return QuetesSettings().sort == sort
+			end, function()
+				QuetesSettings().sort = sort
+				ns.Refresh()
+			end)
+		end
+	end
+	if P.ContextMenu then
+		P.ContextMenu(owner, Generator)
+	else
+		MenuUtil.CreateContextMenu(owner, Generator)
+	end
 end
 
 -- Garde le coin haut-gauche : la fenêtre se déplie vers le bas.
@@ -328,7 +465,7 @@ local function Build()
 	frame = CreateFrame("Frame", "PolypodeQuetesFrame", UIParent, "BackdropTemplate")
 	frame:Hide()
 	frame.buttons = {}
-	frame:SetSize(WIDTH, 3 * LINE + PADDING)
+	frame:SetSize(WIDTH, LINE + ACTIONS + PADDING)
 	if settings.x then
 		frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", settings.x, settings.y)
 	else
@@ -372,53 +509,43 @@ local function Build()
 		end
 		P.ShowTooltip()
 	end)
-	-- Deuxième rangée : les actions ; dans l'aperçu, Abandonner et Annuler.
-	frame.syncButton = CreateTextButton(function()
-		if ticks then
-			ns.AskClean(ns.GetTickedItems())
-		else
-			ns.Synchronize()
-		end
-	end, { L["Partage ce qui manque, puis ouvre l'aperçu du nettoyage."], L["Rien n'est abandonné sans confirmation."] })
-	frame.syncButton:SetPoint("TOPLEFT", PADDING, -PADDING / 2 - LINE)
-	frame.shareButton = CreateTextButton(function()
+	-- Deuxième rangée : Synchro (Arrêter pendant un travail) et le menu ; dans l'aperçu, Abandonner et Annuler.
+	frame.moreButton = CreateActionButton(function(self)
 		if ticks then
 			ns.SetCleanMode(false)
 		else
-			ns.ToggleShareAll()
+			OpenActionsMenu(self)
 		end
-	end, { L["Chaque personnage partage ce qui manque aux autres."], L["Les quêtes sont acceptées automatiquement."] })
-	frame.shareButton:SetPoint("LEFT", frame.syncButton, "RIGHT", 16, 0)
-	frame.cleanButton = CreateTextButton(function()
-		ns.Clean()
-	end, { L["Propose d'abandonner les quêtes qui restent non communes."], L["Rien n'est abandonné sans confirmation."] })
-	frame.cleanButton:SetPoint("LEFT", frame.shareButton, "RIGHT", 16, 0)
-
-	frame.filterButton = CreateTextButton(function()
-		settings.onlyUncommon = not settings.onlyUncommon
-		ns.Refresh()
-	end, { L["Toutes les quêtes, ou seulement celles que tous n'ont pas."] })
-	frame.filterButton:SetPoint("TOPLEFT", PADDING, -PADDING / 2 - 2 * LINE)
-	frame.sortButton = CreateTextButton(function()
-		for i, sort in ipairs(SORTS) do
-			if sort == settings.sort then
-				settings.sort = SORTS[i % #SORTS + 1]
-				break
-			end
+	end, function()
+		return ticks and {} or { L["Partager seulement, nettoyer seulement, ordre de la liste."] }
+	end)
+	frame.moreButton:SetWidth(96)
+	frame.moreButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2 - LINE)
+	frame.syncButton = CreateActionButton(function()
+		if ticks then
+			ns.AskClean(ns.GetTickedItems())
+		elseif ns.IsBusy() then
+			ns.RequestStop()
+		else
+			ns.Synchronize()
 		end
-		ns.Refresh()
-	end, { L["Change l'ordre : nombre de personnages l'ayant, nom, niveau."] })
-	frame.sortButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2 - 2 * LINE)
+	end, function()
+		if ticks or ns.IsBusy() then
+			return {}
+		end
+		return { L["Partage ce qui manque, puis ouvre l'aperçu du nettoyage."], L["Rien n'est abandonné sans confirmation."] }
+	end)
+	frame.syncButton:SetPoint("TOPLEFT", PADDING, -PADDING / 2 - LINE)
+	frame.syncButton:SetPoint("RIGHT", frame.moreButton, "LEFT", -6, 0)
 
+	-- En bas : attente (liste repliée), personnage sans réponse, bilan ; sur autant de lignes qu'il faut.
 	frame.status = frame:CreateFontString(nil, "OVERLAY", Font("GameFontHighlightSmall"))
-	frame.status:SetHeight(LINE)
-	frame.status:SetPoint("BOTTOMLEFT", PADDING, PADDING / 2)
-	frame.status:SetPoint("BOTTOMRIGHT", -PADDING, PADDING / 2)
+	frame.status:SetPoint("BOTTOMLEFT", PADDING, PADDING / 2 + 2)
+	frame.status:SetWidth(WIDTH - 2 * PADDING)
 	frame.status:SetJustifyH("LEFT")
-	frame.status:SetWordWrap(false)
 
 	frame.list = CreateFrame("Frame", nil, frame)
-	frame.list:SetPoint("TOPLEFT", 0, -PADDING / 2 - 3 * LINE)
+	frame.list:SetPoint("TOPLEFT", 0, -PADDING / 2 - LINE - ACTIONS)
 	frame.list:SetPoint("BOTTOMRIGHT")
 	P.CreateScrollList(frame.list, FormatItem, 0, {
 		inset = PADDING - 4,
@@ -489,14 +616,46 @@ end
 
 -- Ce qu'on attend, et le détail ; nil si rien n'est en cours.
 local function WaitText(waiting)
-	local share, clean = ns.GetShareStatus(), ns.GetCleanStatus()
+	local share, clean, remote = ns.GetShareStatus(), ns.GetCleanStatus(), ns.GetRemoteWork()
 	if share then
 		return L["Partage des quêtes..."], share
 	elseif clean then
 		return clean, ""
+	elseif remote then
+		return (remote.kind == "N" and L["%s nettoie les quêtes..."] or L["%s partage les quêtes..."])
+			:format(FirstName(remote.key)), remote.total > 0 and (remote.done .. "/" .. remote.total) or ""
 	elseif #waiting > 0 then
 		return L["Réception des journaux de quêtes..."], JoinNames(waiting)
 	end
+end
+
+-- Bilan du dernier partage et du dernier nettoyage, ou nil.
+local function ResultText()
+	local share, clean, lines = ns.lastShare, ns.lastClean, {}
+	if share and share.accepted + share.refused == 0 then
+		lines[1] = share.stopped and L["Partage arrêté."] or L["Partage : rien de nouveau à partager."]
+	elseif share then
+		local codes, details = {}, {}
+		for code in pairs(share.codes) do
+			codes[#codes + 1] = code
+		end
+		table.sort(codes, function(a, b)
+			if share.codes[a] ~= share.codes[b] then
+				return share.codes[a] > share.codes[b]
+			end
+			return a < b
+		end)
+		for i, code in ipairs(codes) do
+			details[i] = share.codes[code] .. " " .. (REFUSALS[code] or STATES.refused.label)
+		end
+		lines[1] = L["Partage : %d acceptées, %d refusées"]:format(share.accepted, share.refused)
+			.. (#details > 0 and (" (" .. table.concat(details, ", ") .. ")") or "")
+			.. (share.stopped and ("\n" .. L["Partage arrêté."]) or "")
+	end
+	if clean then
+		lines[#lines + 1] = L["Nettoyage : %d abandonnées, %d restantes"]:format(clean.abandoned, clean.left)
+	end
+	return #lines > 0 and table.concat(lines, "\n") or nil
 end
 
 local function RefreshNow()
@@ -516,6 +675,10 @@ local function RefreshNow()
 	elseif #participants < 2 then
 		status = L["Aucun autre personnage groupé avec Polypode Quêtes."]
 	end
+	local result = not waitText and ResultText()
+	if result then
+		status = status and (status .. "\n" .. result) or result
+	end
 	if tracedWait ~= waitText then
 		tracedWait = waitText
 		ns.Trace("attente : " .. (waitText and (waitText .. " " .. waitDetail) or "finie"))
@@ -528,33 +691,30 @@ local function RefreshNow()
 				ticks[item.questID] = nil
 			end
 		end
-		frame.title:SetText(L["Nettoyage : %d à abandonner sur %d"]:format(#ns.GetTickedItems(), #items))
-		SetLabel(frame.syncButton, L["Abandonner"])
-		SetLabel(frame.shareButton, L["Annuler"])
+		local ticked = #ns.GetTickedItems()
+		frame.title:SetText(L["Nettoyage : %d à abandonner sur %d"]:format(ticked, #items))
+		frame.syncButton:SetText(L["Abandonner"] .. " (" .. ticked .. ")")
+		frame.moreButton:SetText(L["Annuler"])
+		frame.syncButton:SetEnabled(ticked > 0 and not busy and not loading)
+		frame.moreButton:SetEnabled(true)
 	else
 		items, common, total = BuildItems(participants)
 		frame.title:SetText(loading and L["Quêtes"] or #participants > 1 and L["Quêtes : %d communes sur %d"]:format(common, total)
 			or L["Quêtes : %d"]:format(total))
-		SetLabel(frame.syncButton, L["Synchro"])
-		SetLabel(frame.shareButton, busy and L["Arrêter"] or L["Partager"])
-		SetLabel(frame.cleanButton, L["Nettoyer"])
+		-- Pendant une attente, seul ce qui peut l'arrêter reste actif.
+		frame.syncButton:SetText(busy and L["Arrêter"] or L["Synchro"])
+		frame.moreButton:SetText(L["Autres..."])
+		frame.syncButton:SetEnabled(busy or not loading)
+		frame.moreButton:SetEnabled(not busy and not loading)
 	end
-	-- Pendant une attente, seul ce qui peut l'arrêter reste actif (dans l'aperçu : Annuler).
-	frame.syncButton:SetEnabled(not busy and not loading)
-	frame.shareButton:SetEnabled(ticks ~= nil or busy or not loading)
-	frame.cleanButton:SetEnabled(not busy and not loading)
 	if tracedTitle ~= frame.title:GetText() then
 		tracedTitle = frame.title:GetText()
 		ns.Trace("fenêtre : " .. tostring(tracedTitle))
 	end
 	SetLabel(frame.listButton, settings.listShown and L["Replier"] or L["Liste"])
-	SetLabel(frame.filterButton, settings.onlyUncommon and L["Afficher : non communes"] or L["Afficher : toutes"])
-	SetLabel(frame.sortButton, SORT_LABELS[settings.sort] or SORT_LABELS.count)
 
-	-- L'aperçu montre toujours sa liste, sans filtre ni tri.
+	-- L'aperçu montre toujours sa liste.
 	local listShown = ticks ~= nil or settings.listShown
-	local optionsShown = listShown and not ticks
-	frame.cleanButton:SetShown(not ticks)
 	frame.listButton:SetShown(not ticks)
 	frame.helpButton:ClearAllPoints()
 	if ticks then
@@ -567,22 +727,19 @@ local function RefreshNow()
 	frame.waiter:SetShown(listShown and waitText ~= nil)
 	frame.waiter.text:SetText(waitText or "")
 	frame.waiter.detail:SetText(waitDetail or "")
-	frame.filterButton:SetShown(optionsShown)
-	frame.sortButton:SetShown(optionsShown)
 	frame.status:SetShown(status ~= nil)
 	frame.status:SetText(status or "")
 
-	local height = PADDING + 2 * LINE
-	local bottom = status and LINE or 0
+	local top = PADDING / 2 + LINE + ACTIONS
+	local height, bottom = top, status and math.ceil(frame.status:GetStringHeight()) + 6 or 0
 	if listShown then
-		local top = PADDING / 2 + (optionsShown and 3 or 2) * LINE
-		height = height + (optionsShown and LINE or 0) + math.max(waitText and WAIT_ROWS or 1, math.min(#items, MAX_ROWS)) * LINE + 8
+		height = height + math.max(waitText and WAIT_ROWS or 1, math.min(#items, MAX_ROWS)) * LINE + 8
 		frame.list:ClearAllPoints()
 		frame.list:SetPoint("TOPLEFT", 0, -top)
 		frame.list:SetPoint("BOTTOMRIGHT", 0, bottom)
 		P.SetListData(frame.list, items)
 	end
-	frame:SetHeight(height + bottom)
+	frame:SetHeight(height + bottom + PADDING / 2)
 	Paint()
 end
 
@@ -608,6 +765,7 @@ local function ShowWindow(shown)
 		RefreshNow()
 	else
 		ticks = nil -- un aperçu refermé est abandonné
+		ns.lastShare, ns.lastClean = nil, nil -- bilan lu
 	end
 end
 
@@ -715,6 +873,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function(_, event, addonName)
 	if event == "ADDON_LOADED" and addonName == "Polypode_Quetes" then
 		PolypodeQuetesDB = PolypodeQuetesDB or {}
+		PolypodeQuetesDB.onlyUncommon = nil -- filtre remplacé par les groupes (2.4.0)
 		for key, value in pairs(DEFAULTS) do
 			if PolypodeQuetesDB[key] == nil then
 				PolypodeQuetesDB[key] = value

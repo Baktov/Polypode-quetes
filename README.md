@@ -6,7 +6,8 @@ Petite fenêtre qui compare les journaux de quêtes de vos **personnages groupé
 quêtes qui manquent aux uns ou aux autres. Elle ne remplace pas le suivi de quêtes de Blizzard.
 Addon compagnon de [Polypode](https://github.com/Baktov/polypode), séparé.
 
-Nécessite **Polypode 2.36** ou plus récent.
+Nécessite **Polypode 2.36** ou plus récent ; avec Polypode 2.41, les journaux arrivent bien plus vite
+après une connexion.
 
 > **Langues** : français, anglais, allemand, espagnol, italien et portugais du Brésil, selon la
 > langue choisie dans Polypode (option « Langue / Language »). Les traductions ont été faites avec
@@ -29,23 +30,27 @@ Nécessite **Polypode 2.36** ou plus récent.
 Le bouton **Quêtes** de Polypode ou `/poly quetes` ouvre la fenêtre. Seuls sont comparés les
 personnages **du groupe**, connectés, dont le compte est reconnu par Polypode et qui ont ce module.
 
+**Synchro** fait tout : elle partage les quêtes qui manquent (chaque personnage à son tour, acceptées
+automatiquement), puis ouvre l'aperçu du nettoyage. Le bilan reste en bas de la fenêtre : combien de
+quêtes acceptées, refusées et pourquoi, abandonnées.
+
 Tant que les journaux de quêtes des autres personnages ne sont pas arrivés, et pendant un partage ou un
-nettoyage, la fenêtre affiche une attente et ses boutons sont inactifs (sauf **Arrêter**). Un personnage
-qui ne répond pas au bout de 12 secondes est nommé en bas de la fenêtre.
+nettoyage, la fenêtre affiche une attente, **chez tous les personnages** ; **Arrêter** marche depuis
+n'importe lequel. Un personnage qui ne répond pas au bout de 30 secondes est nommé en bas.
 
-- **Synchro** : partage tout ce qui manque, puis ouvre l'aperçu du nettoyage.
-- **Partager** : chaque personnage partage à son tour les quêtes qui manquent aux autres ; elles sont
-  acceptées automatiquement. Le partage attend la fin des combats. **Arrêter** l'interrompt.
-- **Nettoyer** : ouvre l'aperçu des quêtes que tous n'ont pas et qu'un partage ne rendra pas communes.
+- **Autres...** : partager seulement, nettoyer seulement, ordre de la liste (personnages, nom, niveau).
 - **Liste** / **Replier** : déplie ou replie la liste.
-- **Afficher** : toutes les quêtes, ou seulement celles que tous n'ont pas.
-- **Tri** : nombre de personnages l'ayant, nom ou niveau.
-- **?** : au survol, rappelle les règles : ce qui est affiché, ce que font Partager, Nettoyer et Synchro, qui abandonne quoi.
+- **?** : au survol, rappelle les règles.
 
-Sur chaque ligne, les premières lettres de chaque personnage prennent la couleur de son état : jaune
-en cours, vert terminée, rouge manquante, orange partage refusé, gris déjà rendue. L'infobulle donne
-le détail (avancement, raison du refus). Un **clic** ouvre le menu : partager cette quête, ou la faire
-abandonner à un personnage ou à tous, après confirmation, ou **toujours la conserver**.
+La liste est rangée en trois groupes, à replier d'un clic sur leur titre :
+
+- **À partager** : la ligne dit à qui la quête manque ;
+- **Impossible à partager** : la ligne dit pourquoi, pour chaque personnage (niveau trop bas, quête
+  préalable manquante, non partageable, déjà rendue...) ;
+- **Communes** (repliées au départ) : nom en jaune, en cours ; en vert, terminée.
+
+L'infobulle donne le détail (avancement, raison du refus). Un **clic** sur une quête ouvre le menu : la
+partager, la faire abandonner à un personnage ou à tous, après confirmation, ou **toujours la conserver**.
 
 ### Nettoyer
 
@@ -61,7 +66,7 @@ La fenêtre et son bouton n'existent pas en **mode solo** de Polypode.
 ## Fonctionnement
 
 - Un partage refusé (niveau trop bas, quête préalable manquante...) n'est pas réessayé par
-  **Partager**, jusqu'à ce que le personnage gagne un niveau ou rende une quête, ou jusqu'au
+  **Synchro**, jusqu'à ce que le personnage gagne un niveau ou rende une quête, ou jusqu'au
   prochain `/reload`. Le menu d'une quête permet de réessayer.
 - Le jeu n'indique pas les quêtes de classe ou de métier : elles sont reconnues à l'en-tête du journal
   sous lequel il les range. Une quête de classe n'est proposée qu'aux personnages de la même classe.
@@ -91,6 +96,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
+`2.4.0` : fenêtre plus claire : un seul bouton Synchro (le reste dans « Autres... »), liste en trois groupes avec la raison sur la ligne, bilan en bas, attente et arrêt chez tous les personnages ; l'attente dure jusqu'à l'arrivée des journaux, demandés dès l'ouverture.
 `2.3.0` : attente affichée pendant la réception des journaux, le partage et le nettoyage ; un journal qui n'arrive pas est redemandé, et un personnage sans réponse est nommé.
 `2.2.0` : « ? » qui rappelle les règles ; infobulles aux retours à la ligne plus nets ; un long journal de quêtes n'est plus lu à moitié pendant sa réception.
 `2.1.0` : boutons Nettoyer (aperçu à cocher, puis confirmation) et Synchro (partage puis aperçu), quêtes à toujours conserver ; fenêtre fermée et commande indisponible en mode solo.

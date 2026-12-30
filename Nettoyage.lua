@@ -8,6 +8,8 @@ local handlers = ns.handlers
 
 -- Rien n'est abandonné sans l'aperçu (Fenetre.lua) et sa confirmation. Le client où l'on clique
 -- conduit : un ordre A (Partage.lua) à la fois, la situation relue avant chacun.
+--   W:état:fait:total — ce client travaille (P partage, A prépare l'aperçu, N nettoie) ou a fini (0) :
+--   les autres affichent l'attente et ne lancent rien ; S: — demande d'arrêt à ce client.
 --   K:drapeau:id-conservée(1/0)-date,... — quêtes à toujours conserver, communes aux comptes : la
 --   date la plus récente l'emporte (PolypodeQuetesKeep, sauvegardée pour le compte).
 
@@ -15,6 +17,8 @@ local ORDER_DELAY = 0.5 -- secondes entre deux abandons
 local RESULT_DELAY = 4 -- secondes avant de compter les abandons faits
 local COMBAT_RETRY = 2 -- secondes entre deux essais pendant un combat
 local SYNC_DELAY = 2 -- secondes entre la fin du partage et l'aperçu : journaux à jour
+local ANNOUNCE_INTERVAL = 2 -- secondes entre deux annonces d'avancement
+local REMOTE_TIMEOUT = 20 -- secondes sans nouvelle d'un client qui travaille avant de l'oublier
 local POPUP_TITLES = 8 -- titres cités dans la confirmation
 
 local function Notify(text)
@@ -120,10 +124,71 @@ end
 local preparing -- Synchro : partage fini, aperçu pas encore ouvert (jeton de cette attente)
 local run -- { orders = { { questID, key } }, total, sent }
 
+-- TRAVAIL EN COURS, ICI OU CHEZ UN AUTRE CLIENT -------------------------------------------------
+
+local remote -- { key, kind, done, total, at } : client du groupe qui travaille
+local announcedKind, announcedAt = "0", 0
+
+local function OwnWork()
+	local done, total = ns.GetShareProgress()
+	if done then
+		return "P", done, total
+	elseif preparing then
+		return "A", 0, 0
+	elseif run then
+		return "N", math.min(run.sent, run.total), run.total
+	end
+	return "0", 0, 0
+end
+
+-- Dit aux personnages du groupe où en est ce client ; appelé à chaque étape, espacé ici.
+function ns.Announce()
+	local kind, done, total = OwnWork()
+	if kind == announcedKind and (kind == "0" or GetTime() - announcedAt < ANNOUNCE_INTERVAL) then
+		return
+	end
+	announcedKind, announcedAt = kind, GetTime()
+	for _, key in ipairs(ns.GetParticipants()) do
+		if key ~= P.GetCharKey() then
+			ns.Send("W", string.format("%s:%d:%d", kind, done, total), key)
+		end
+	end
+end
+
+function handlers.W(key, arguments)
+	local kind, done, total = strsplit(":", arguments, 3)
+	if kind == "0" then
+		if remote and remote.key == key then
+			remote = nil
+		end
+	elseif P.FindGroupUnit(key) then
+		remote = { key = key, kind = kind, done = tonumber(done) or 0, total = tonumber(total) or 0, at = GetTime() }
+		C_Timer.After(REMOTE_TIMEOUT, ns.Refresh) -- déconnecté sans prévenir : l'attente se lève seule
+	end
+	ns.Refresh()
+end
+
+function handlers.S(key)
+	if P.FindGroupUnit(key) then
+		ns.Trace("arrêt demandé par " .. key)
+		ns.Stop()
+	end
+end
+
+-- Travail d'un autre client du groupe, ou nil.
+function ns.GetRemoteWork()
+	if remote and (GetTime() - remote.at >= REMOTE_TIMEOUT or not P.FindGroupUnit(remote.key)) then
+		remote = nil
+	end
+	return remote
+end
+
+-- ns.lastClean : bilan du dernier nettoyage, { abandoned, left }.
 local function Finish(message)
 	run = nil
 	Notify(message)
 	ns.Trace(message)
+	ns.Announce()
 	ns.Refresh()
 end
 
@@ -134,6 +199,7 @@ local function Report(orders)
 			left = left + 1
 		end
 	end
+	ns.lastClean = { abandoned = #orders - left, left = left }
 	Finish(L["Nettoyage terminé : %d abandonnées, %d restantes."]:format(#orders - left, left))
 end
 
@@ -144,6 +210,7 @@ local function NextOrder(current)
 	local participants = ns.GetParticipants()
 	if current.sent < current.total and ns.AnyoneInCombat(participants) then
 		current.waiting = true
+		ns.Announce()
 		ns.Refresh()
 		C_Timer.After(COMBAT_RETRY, function()
 			NextOrder(current)
@@ -171,6 +238,7 @@ local function NextOrder(current)
 		ns.Trace("nettoyage : abandon de " .. order.questID .. " à " .. order.key)
 		ns.Command(order.key, "A", tostring(order.questID))
 	end
+	ns.Announce()
 	ns.Refresh()
 	C_Timer.After(ORDER_DELAY, function()
 		NextOrder(current)
@@ -189,6 +257,7 @@ StaticPopupDialogs[CLEAN_POPUP] = {
 			return
 		end
 		ns.SetCleanMode(false)
+		ns.lastClean = nil
 		run = { orders = orders, total = #orders, sent = 0 }
 		NextOrder(run)
 	end,
@@ -233,16 +302,27 @@ function ns.GetCleanStatus()
 	return L["Nettoyage : %d/%d"]:format(math.min(run.sent, run.total), run.total)
 end
 
+-- Un partage ou un nettoyage est en cours, ici ou chez un autre personnage du groupe.
 function ns.IsBusy()
-	return run ~= nil or preparing ~= nil or ns.GetShareStatus() ~= nil
+	return OwnWork() ~= "0" or ns.GetRemoteWork() ~= nil
 end
 
--- Arrête le partage ou le nettoyage en cours.
+-- Arrête ce qui est en cours, où que ce soit.
+function ns.RequestStop()
+	if OwnWork() ~= "0" then
+		ns.Stop()
+	elseif ns.GetRemoteWork() then
+		ns.Send("S", nil, remote.key)
+	end
+end
+
+-- Arrête le partage ou le nettoyage conduit par ce client.
 function ns.Stop()
 	ns.StopSharing()
 	if preparing then
 		preparing = nil
 		Notify(L["Synchro arrêtée."])
+		ns.Announce()
 		ns.Refresh()
 	end
 	if run then
@@ -277,6 +357,7 @@ end
 
 function ns.Clean()
 	if CanStart() then
+		ns.lastShare, ns.lastClean = nil, nil
 		OpenPreview(L["Rien à nettoyer."])
 	end
 end
@@ -296,6 +377,7 @@ function ns.Synchronize()
 				return -- arrêtée entre-temps
 			end
 			preparing = nil
+			ns.Announce()
 			ns.Refresh()
 			if not ns.IsBusy() and #ns.GetParticipants() > 1 and not P.IsSoloMode() then
 				OpenPreview(L["Quêtes synchronisées, rien à nettoyer."])
