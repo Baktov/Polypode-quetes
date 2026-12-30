@@ -36,6 +36,7 @@ group**, online, whose account is recognized by Polypode and who have this modul
 - **List** / **Collapse**: expands or collapses the list.
 - **Show**: all quests, or only those that not every character has.
 - **Sort**: number of characters who have it, name or level.
+- **?**: on hover, sums up the rules: what is shown, what Share, Clean up and Sync do, who abandons what.
 
 On each row, the first letters of each character take the color of its state: yellow in progress,
 green complete, red missing, orange sharing refused, gray already turned in. The tooltip gives the

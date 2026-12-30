@@ -236,7 +236,41 @@ local function Paint()
 	end
 end
 
--- Bouton fait d'un simple texte, à la couleur d'accent du thème au survol.
+-- Règles du module, dans l'infobulle du « ? » : { titre, lignes... }.
+local function StateLabel(state)
+	return "|c" .. STATES[state].color .. STATES[state].label .. "|r"
+end
+
+local HELP = {
+	{ L["Affichage"],
+		L["Quêtes des personnages groupés, connectés, avec ce module."],
+		L["À droite, chaque personnage à la couleur de son état :"],
+		StateLabel("active") .. " - " .. StateLabel("ready") .. " - " .. StateLabel("missing"),
+		StateLabel("refused") .. " - " .. StateLabel("done") },
+	{ L["Partager"],
+		L["Chaque personnage partage ce qui manque aux autres."],
+		L["Les quêtes sont acceptées automatiquement."],
+		L["Quête de classe : seulement aux personnages de la classe."],
+		L["Un refus n'est pas réessayé avant un niveau gagné, une quête rendue ou un /reload."] },
+	{ L["Nettoyer"],
+		L["Liste les quêtes que tous n'ont pas et qu'un partage ne rendra pas communes."],
+		L["Cochées d'office : non partageables et pas commencées."],
+		L["Décochées : classe, métier, commencée, terminée, déjà rendue par un autre, partage refusé."],
+		L["Quêtes de métier : parfois non reconnues, vérifiez l'aperçu."],
+		L["Après confirmation, chaque personnage abandonne les quêtes cochées qu'il a."] },
+	{ L["Synchro"],
+		L["Partage ce qui manque, puis ouvre l'aperçu du nettoyage."],
+		L["Si le partage est arrêté, l'aperçu ne s'ouvre pas."] },
+	{ L["Quête par quête"],
+		L["Clic : partager, faire abandonner à un personnage ou à tous, toujours conserver."],
+		L["Une quête conservée n'est jamais abandonnée par Nettoyer ; ce choix vaut pour tous vos comptes."] },
+	{ L["Combat"],
+		L["Partage et nettoyage attendent la fin du combat."] },
+}
+
+-- Bouton fait d'un simple texte, à la couleur d'accent du thème au survol. tooltip : liste de lignes.
+-- Lignes ajoutées sans retour automatique du jeu : P.ShowTooltip les coupe déjà, à une longueur
+-- fixe ; les deux ensemble laissaient des mots seuls sur leur ligne.
 local function CreateTextButton(onClick, tooltip)
 	local button = CreateFrame("Button", nil, frame)
 	button.label = button:CreateFontString(nil, "OVERLAY", Font("GameFontHighlightSmall"))
@@ -248,7 +282,9 @@ local function CreateTextButton(onClick, tooltip)
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:AddLine(self.label:GetText())
 		if not ticks then -- dans l'aperçu, les boutons ont un autre rôle : le libellé suffit
-			GameTooltip:AddLine(tooltip, 1, 1, 1, true)
+			for _, line in ipairs(tooltip) do
+				GameTooltip:AddLine(line, 1, 1, 1)
+			end
 		end
 		P.ShowTooltip()
 	end)
@@ -304,8 +340,26 @@ local function Build()
 	frame.listButton = CreateTextButton(function()
 		settings.listShown = not settings.listShown
 		ns.Refresh()
-	end, L["Déplie ou replie la liste des quêtes."])
+	end, { L["Déplie ou replie la liste des quêtes."] })
 	frame.listButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2)
+	frame.helpButton = CreateTextButton(nil, {})
+	SetLabel(frame.helpButton, "?")
+	frame.helpButton:SetWidth(LINE)
+	frame.helpButton:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:AddLine(L["Polypode Quêtes : les règles"])
+		for _, section in ipairs(HELP) do
+			GameTooltip:AddLine(" ")
+			for i, line in ipairs(section) do
+				if i == 1 then
+					GameTooltip:AddLine(line, 1, 0.82, 0)
+				else
+					GameTooltip:AddLine(line, 1, 1, 1)
+				end
+			end
+		end
+		P.ShowTooltip()
+	end)
 	-- Deuxième rangée : les actions ; dans l'aperçu, Abandonner et Annuler.
 	frame.syncButton = CreateTextButton(function()
 		if ticks then
@@ -313,7 +367,7 @@ local function Build()
 		else
 			ns.Synchronize()
 		end
-	end, L["Partage tout ce qui manque, puis propose les quêtes à abandonner. Rien n'est abandonné sans confirmation."])
+	end, { L["Partage ce qui manque, puis ouvre l'aperçu du nettoyage."], L["Rien n'est abandonné sans confirmation."] })
 	frame.syncButton:SetPoint("TOPLEFT", PADDING, -PADDING / 2 - LINE)
 	frame.shareButton = CreateTextButton(function()
 		if ticks then
@@ -321,17 +375,17 @@ local function Build()
 		else
 			ns.ToggleShareAll()
 		end
-	end, L["Chaque personnage partage à son tour les quêtes qui manquent aux autres ; elles sont acceptées automatiquement."])
+	end, { L["Chaque personnage partage ce qui manque aux autres."], L["Les quêtes sont acceptées automatiquement."] })
 	frame.shareButton:SetPoint("LEFT", frame.syncButton, "RIGHT", 16, 0)
 	frame.cleanButton = CreateTextButton(function()
 		ns.Clean()
-	end, L["Propose d'abandonner les quêtes que tous n'ont pas et qui ne se partagent pas. Rien n'est abandonné sans confirmation."])
+	end, { L["Propose d'abandonner les quêtes qui restent non communes."], L["Rien n'est abandonné sans confirmation."] })
 	frame.cleanButton:SetPoint("LEFT", frame.shareButton, "RIGHT", 16, 0)
 
 	frame.filterButton = CreateTextButton(function()
 		settings.onlyUncommon = not settings.onlyUncommon
 		ns.Refresh()
-	end, L["Affiche toutes les quêtes, ou seulement celles que tous les personnages n'ont pas."])
+	end, { L["Toutes les quêtes, ou seulement celles que tous n'ont pas."] })
 	frame.filterButton:SetPoint("TOPLEFT", PADDING, -PADDING / 2 - 2 * LINE)
 	frame.sortButton = CreateTextButton(function()
 		for i, sort in ipairs(SORTS) do
@@ -341,7 +395,7 @@ local function Build()
 			end
 		end
 		ns.Refresh()
-	end, L["Change l'ordre : nombre de personnages l'ayant, nom, niveau."])
+	end, { L["Change l'ordre : nombre de personnages l'ayant, nom, niveau."] })
 	frame.sortButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2 - 2 * LINE)
 
 	frame.status = frame:CreateFontString(nil, "OVERLAY", Font("GameFontHighlightSmall"))
@@ -438,6 +492,12 @@ local function RefreshNow()
 	local optionsShown = listShown and not ticks
 	frame.cleanButton:SetShown(not ticks)
 	frame.listButton:SetShown(not ticks)
+	frame.helpButton:ClearAllPoints()
+	if ticks then
+		frame.helpButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2)
+	else
+		frame.helpButton:SetPoint("RIGHT", frame.listButton, "LEFT", -4, 0)
+	end
 	frame.list:SetShown(listShown)
 	frame.filterButton:SetShown(optionsShown)
 	frame.sortButton:SetShown(optionsShown)
@@ -518,6 +578,7 @@ local function OnPolypodeRefresh()
 		return
 	end
 	wasSolo = solo
+	ns.Trace("mode solo : " .. (solo and "oui" or "non"))
 	if solo then
 		ns.Stop()
 	end

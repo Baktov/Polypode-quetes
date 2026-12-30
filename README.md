@@ -36,6 +36,7 @@ personnages **du groupe**, connectés, dont le compte est reconnu par Polypode e
 - **Liste** / **Replier** : déplie ou replie la liste.
 - **Afficher** : toutes les quêtes, ou seulement celles que tous n'ont pas.
 - **Tri** : nombre de personnages l'ayant, nom ou niveau.
+- **?** : au survol, rappelle les règles : ce qui est affiché, ce que font Partager, Nettoyer et Synchro, qui abandonne quoi.
 
 Sur chaque ligne, les premières lettres de chaque personnage prennent la couleur de son état : jaune
 en cours, vert terminée, rouge manquante, orange partage refusé, gris déjà rendue. L'infobulle donne
@@ -86,6 +87,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
+`2.2.0` : « ? » qui rappelle les règles ; infobulles aux retours à la ligne plus nets ; un long journal de quêtes n'est plus lu à moitié pendant sa réception.
 `2.1.0` : boutons Nettoyer (aperçu à cocher, puis confirmation) et Synchro (partage puis aperçu), quêtes à toujours conserver ; fenêtre fermée et commande indisponible en mode solo.
 `2.0.0` : nouveau module : comparaison des quêtes des personnages groupés, partage de tout ce qui manque avec acceptation automatique, partage et abandon quête par quête, fond et bordure en option.
 `1.3.0` : obsolète : fonctions reprises par le panneau « Quêtes » de Polypode Suivi 1.23.0 ; l'addon ne fait plus que rappeler, à la connexion, qu'il peut être désactivé.

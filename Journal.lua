@@ -5,7 +5,8 @@ local P = Polypode -- dépendance obligatoire (## Dependencies: Polypode), charg
 
 -- Un seul type de message, QUETES:token:nom-royaume:opération:arguments ; nom-royaume = expéditeur,
 -- vérifié par P.IsSender. Opérations de ce fichier (les autres : Partage.lua) :
---   D:drapeau:id-niveau-marques-avancement,... — journal (N = premier fragment, + = suite) ;
+--   D:drapeau:id-niveau-marques-avancement,... — journal ; drapeau : 1 = seul message, sinon
+--   N = premier, + = suite, F = dernier (la liste ne compte qu'une fois entière) ;
 --   T:drapeau:id,... — quêtes des autres personnages que l'expéditeur a déjà rendues ;
 --   C: — niveau gagné ou quête rendue : ses anciens refus de partage ne valent plus rien.
 -- Marques (somme) : voir ns.MARK. Rien n'est sauvegardé : seuls comptent les personnages présents.
@@ -91,15 +92,15 @@ local function SendList(operation, items, target)
 	end
 	local prefix = string.format("%s:%s:%s:%s:", MESSAGE_TYPE, token, P.GetCharKey(), operation)
 	local budget = (P.MAX_MESSAGE_LENGTH or 255) - #prefix - 2
-	local chunk, flag = "", "N"
+	local chunk, first = "", true
 	for _, item in ipairs(items) do
 		if chunk ~= "" and #chunk + 1 + #item > budget then
-			P.WhisperOnline(prefix .. flag .. ":" .. chunk, target)
-			chunk, flag = "", "+"
+			P.WhisperOnline(prefix .. (first and "N" or "+") .. ":" .. chunk, target)
+			chunk, first = "", false
 		end
 		chunk = chunk == "" and item or (chunk .. "," .. item)
 	end
-	P.WhisperOnline(prefix .. flag .. ":" .. chunk, target) -- au moins un message, même vide
+	P.WhisperOnline(prefix .. (first and "1" or "F") .. ":" .. chunk, target) -- au moins un message, même vide
 end
 
 ns.SendList = SendList
@@ -295,14 +296,37 @@ end
 
 -- RÉCEPTION -----------------------------------------------------------------------------------
 
-function handlers.D(key, arguments)
+local incoming = {} -- [opération .. clé] = fragments d'une liste pas encore entière
+
+-- Rassemble les fragments d'une liste ; nil tant qu'elle n'est pas entière. Sans cela, un long
+-- journal serait lu à moitié : des quêtes communes paraîtraient manquantes.
+local function Assemble(operation, key, arguments)
 	local flag, data = strsplit(":", arguments, 2)
-	local log = logs[key] or { done = {} }
-	if flag == "N" or not log.quests then
-		log.quests = {}
+	local id = operation .. key
+	if flag == "1" then
+		incoming[id] = nil
+		return data or ""
+	elseif flag == "N" then
+		incoming[id] = { data }
+	elseif incoming[id] then
+		table.insert(incoming[id], data)
+		if flag == "F" then
+			local text = table.concat(incoming[id], ",")
+			incoming[id] = nil
+			return text
+		end
 	end
+end
+
+function handlers.D(key, arguments)
+	local data = Assemble("D", key, arguments)
+	if not data then
+		return
+	end
+	local log = logs[key] or { done = {} }
+	log.quests = {}
 	logs[key] = log
-	for item in (data or ""):gmatch("[^,]+") do
+	for item in data:gmatch("[^,]+") do
 		local questID, level, marks, progress = item:match("^(%d+)%-(%-?%d+)%-(%d+)%-(%d+)$")
 		if questID then
 			log.quests[tonumber(questID)] = { level = tonumber(level), marks = tonumber(marks), progress = tonumber(progress) }
@@ -313,13 +337,14 @@ function handlers.D(key, arguments)
 end
 
 function handlers.T(key, arguments)
-	local flag, data = strsplit(":", arguments, 2)
-	local log = logs[key] or { quests = {} }
-	if flag == "N" or not log.done then
-		log.done = {}
+	local data = Assemble("T", key, arguments)
+	if not data then
+		return
 	end
+	local log = logs[key] or { quests = {} }
+	log.done = {}
 	logs[key] = log
-	for questID in (data or ""):gmatch("%d+") do
+	for questID in data:gmatch("%d+") do
 		log.done[tonumber(questID)] = true
 	end
 	ns.Refresh()

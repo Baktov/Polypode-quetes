@@ -10,8 +10,9 @@ Addon compagnon de **Polypode** (dossier voisin `../Polypode`, dépôt séparé)
 quêtes de Blizzard. La 1.x (quêtes du leader) a été reprise par le panneau « Quêtes » de Suivi, qui
 reste et couvre aussi les personnages déconnectés ; la 2.0 est une réécriture complète.
 
-**État** : 2.0.0 écrite le 2026-12-29, partage essayé sur Forever le même jour ; abandon à distance et acceptation automatique aussi. 2.1.0 (Nettoyer, Synchro)
-simulée hors jeu, **pas encore essayée en jeu ; rien de publié**.
+**État** : 2.0.0 écrite le 2026-12-29, partage essayé sur Forever le même jour ; abandon à distance et acceptation automatique aussi. Nettoyer, Synchro et
+« toujours conserver » essayés le 2026-12-30. 2.2.0 (« ? », infobulles, listes reçues entières) simulée, **pas encore
+essayée en jeu ; rien de publié**.
 
 ## Architecture
 
@@ -37,8 +38,11 @@ français (`LOW_LEVEL`, `PREREQUISITE`, `RACE`, `INVALID`) ; en-tête de classe 
 
 Abandon demandé par un autre client : non bloqué par le jeu. Quête repartagée acceptée sans clic.
 
-À vérifier : aperçu du nettoyage et abandons enchaînés, Synchro, « toujours conserver » d'un compte à
-l'autre, passage en mode solo fenêtre ouverte.
+Vu le 2026-12-30 : Synchro puis aperçu, deux abandons enchaînés (un par client), « toujours conserver »
+identique sur les deux comptes. Un journal de plus de 255 octets arrive en plusieurs messages : il était lu
+à moitié un instant (« 9 communes sur 26 »), d'où `Assemble` (2.2.0).
+
+À vérifier : infobulle du « ? » ; mode solo fenêtre ouverte (tracé depuis la 2.2.0).
 
 ## Dépendances vers Polypode (API publique utilisée)
 
