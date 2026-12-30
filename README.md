@@ -29,6 +29,10 @@ Nécessite **Polypode 2.36** ou plus récent.
 Le bouton **Quêtes** de Polypode ou `/poly quetes` ouvre la fenêtre. Seuls sont comparés les
 personnages **du groupe**, connectés, dont le compte est reconnu par Polypode et qui ont ce module.
 
+Tant que les journaux de quêtes des autres personnages ne sont pas arrivés, et pendant un partage ou un
+nettoyage, la fenêtre affiche une attente et ses boutons sont inactifs (sauf **Arrêter**). Un personnage
+qui ne répond pas au bout de 12 secondes est nommé en bas de la fenêtre.
+
 - **Synchro** : partage tout ce qui manque, puis ouvre l'aperçu du nettoyage.
 - **Partager** : chaque personnage partage à son tour les quêtes qui manquent aux autres ; elles sont
   acceptées automatiquement. Le partage attend la fin des combats. **Arrêter** l'interrompt.
@@ -87,6 +91,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
+`2.3.0` : attente affichée pendant la réception des journaux, le partage et le nettoyage ; un journal qui n'arrive pas est redemandé, et un personnage sans réponse est nommé.
 `2.2.0` : « ? » qui rappelle les règles ; infobulles aux retours à la ligne plus nets ; un long journal de quêtes n'est plus lu à moitié pendant sa réception.
 `2.1.0` : boutons Nettoyer (aperçu à cocher, puis confirmation) et Synchro (partage puis aperçu), quêtes à toujours conserver ; fenêtre fermée et commande indisponible en mode solo.
 `2.0.0` : nouveau module : comparaison des quêtes des personnages groupés, partage de tout ce qui manque avec acceptation automatique, partage et abandon quête par quête, fond et bordure en option.

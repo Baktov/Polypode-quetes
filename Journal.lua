@@ -8,6 +8,7 @@ local P = Polypode -- dépendance obligatoire (## Dependencies: Polypode), charg
 --   D:drapeau:id-niveau-marques-avancement,... — journal ; drapeau : 1 = seul message, sinon
 --   N = premier, + = suite, F = dernier (la liste ne compte qu'une fois entière) ;
 --   T:drapeau:id,... — quêtes des autres personnages que l'expéditeur a déjà rendues ;
+--   Q: — demande : renvoie-moi ton journal (il n'est pas arrivé) ;
 --   C: — niveau gagné ou quête rendue : ses anciens refus de partage ne valent plus rien.
 -- Marques (somme) : voir ns.MARK. Rien n'est sauvegardé : seuls comptent les personnages présents.
 
@@ -234,6 +235,51 @@ function ns.GetParticipants()
 	return keys
 end
 
+-- ATTENTE DES JOURNAUX ------------------------------------------------------------------------
+
+local ASK_DELAY = 4 -- secondes avant de redemander un journal
+local WAIT_MAX = 12 -- secondes avant de ne plus l'attendre (module absent ou désactivé)
+local waitingSince = {} -- [clé] = GetTime() du début de l'attente
+
+-- Personnages dont le journal doit encore arriver, et ceux qui n'ont pas répondu : groupés,
+-- connectés, d'un compte reconnu (token : ils ont Polypode).
+function ns.GetWaiting()
+	local own, now, waiting, silent, seen = P.GetCharKey(), GetTime(), {}, {}, {}
+	if not logs[own] then
+		waiting[1] = own
+	end
+	if IsInGroup() then
+		for key, entry in pairs(P.GetRoster()) do
+			local unit = key ~= own and not logs[key] and entry.token and P.IsTokenTrusted(entry.token)
+				and P.FindGroupUnit(key)
+			if unit and UnitIsConnected(unit) then
+				seen[key] = true
+				if not waitingSince[key] then
+					local since = now
+					waitingSince[key] = since
+					C_Timer.After(ASK_DELAY, function()
+						if waitingSince[key] == since and not logs[key] then
+							ns.Trace("journal redemandé à " .. key)
+							ns.Send("Q", nil, key)
+						end
+					end)
+					C_Timer.After(WAIT_MAX, ns.Refresh)
+				end
+				local list = now - waitingSince[key] < WAIT_MAX and waiting or silent
+				list[#list + 1] = key
+			end
+		end
+	end
+	for key in pairs(waitingSince) do
+		if not seen[key] then
+			waitingSince[key] = nil -- journal reçu, ou personnage parti
+		end
+	end
+	table.sort(waiting)
+	table.sort(silent)
+	return waiting, silent
+end
+
 function ns.GetQuest(key, questID)
 	return logs[key] and logs[key].quests[questID]
 end
@@ -341,13 +387,22 @@ function handlers.T(key, arguments)
 	if not data then
 		return
 	end
-	local log = logs[key] or { quests = {} }
+	local log = logs[key]
+	if not log then
+		return -- journal pas encore reçu : il est attendu, puis redemandé avec cette liste
+	end
 	log.done = {}
-	logs[key] = log
 	for questID in data:gmatch("%d+") do
 		log.done[tonumber(questID)] = true
 	end
 	ns.Refresh()
+end
+
+function handlers.Q(key)
+	local entry = P.GetCharacter(key)
+	if entry then
+		Publish(P.GetTargetName(entry))
+	end
 end
 
 function handlers.C(key)

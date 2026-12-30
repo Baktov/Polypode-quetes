@@ -312,6 +312,10 @@ function ns.ToggleShareAll(onDone)
 		ns.Stop()
 		return
 	end
+	if #ns.GetWaiting() > 0 then
+		Notify(L["Réception des journaux de quêtes..."])
+		return
+	end
 	local participants = ns.GetParticipants()
 	if #participants < 2 then
 		Notify(L["Aucun autre personnage groupé avec Polypode Quêtes."])

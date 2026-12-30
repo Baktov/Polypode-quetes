@@ -27,6 +27,8 @@ P.AddTranslations(ns.L, "deDE", {
 	["Nettoyage : %d/%d"] = "Aufräumen: %d/%d",
 	["Nettoyage arrêté."] = "Aufräumen angehalten.",
 	["Rien à nettoyer."] = "Nichts aufzuräumen.",
+	["Préparation de l'aperçu..."] = "Vorschau wird vorbereitet...",
+	["Synchro arrêtée."] = "Abgleich angehalten.",
 	["Quêtes synchronisées, rien à nettoyer."] = "Quests abgeglichen, nichts aufzuräumen.",
 	-- Fenetre.lua
 	["Tri : personnages"] = "Sortierung: Charaktere",
@@ -91,6 +93,9 @@ P.AddTranslations(ns.L, "deDE", {
 	["Propose d'abandonner les quêtes qui restent non communes."] = "Schlägt vor, weiterhin nicht gemeinsame Quests abzubrechen.",
 	["Toutes les quêtes, ou seulement celles que tous n'ont pas."] = "Alle Quests oder nur die, die nicht alle haben.",
 	["Change l'ordre : nombre de personnages l'ayant, nom, niveau."] = "Ändert die Reihenfolge: Anzahl der Charaktere, Name, Stufe.",
+	["Partage des quêtes..."] = "Quests werden geteilt...",
+	["Réception des journaux de quêtes..."] = "Questlogs werden empfangen...",
+	["Sans réponse (Polypode Quêtes absent ?) : %s"] = "Keine Antwort (Polypode Quests fehlt?): %s",
 	["Quêtes : %d communes sur %d"] = "Quests: %d von %d gemeinsam",
 	["Quêtes : %d"] = "Quests: %d",
 	["Arrêter"] = "Anhalten",

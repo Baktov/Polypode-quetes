@@ -27,6 +27,8 @@ P.AddTranslations(ns.L, "esES", {
 	["Nettoyage : %d/%d"] = "Limpieza: %d/%d",
 	["Nettoyage arrêté."] = "Limpieza detenida.",
 	["Rien à nettoyer."] = "Nada que limpiar.",
+	["Préparation de l'aperçu..."] = "Preparando la vista previa...",
+	["Synchro arrêtée."] = "Sincronización detenida.",
 	["Quêtes synchronisées, rien à nettoyer."] = "Misiones sincronizadas, nada que limpiar.",
 	-- Fenetre.lua
 	["Tri : personnages"] = "Orden: personajes",
@@ -91,6 +93,9 @@ P.AddTranslations(ns.L, "esES", {
 	["Propose d'abandonner les quêtes qui restent non communes."] = "Propone abandonar las misiones que siguen sin ser comunes.",
 	["Toutes les quêtes, ou seulement celles que tous n'ont pas."] = "Todas las misiones o solo las que no tienen todos.",
 	["Change l'ordre : nombre de personnages l'ayant, nom, niveau."] = "Cambia el orden: número de personajes que la tienen, nombre, nivel.",
+	["Partage des quêtes..."] = "Compartiendo misiones...",
+	["Réception des journaux de quêtes..."] = "Recibiendo los registros de misiones...",
+	["Sans réponse (Polypode Quêtes absent ?) : %s"] = "Sin respuesta (¿falta Polypode Misiones?): %s",
 	["Quêtes : %d communes sur %d"] = "Misiones: %d de %d en común",
 	["Quêtes : %d"] = "Misiones: %d",
 	["Arrêter"] = "Detener",

@@ -29,6 +29,10 @@ Requires **Polypode 2.36** or later.
 The **Quests** button of Polypode or `/poly quests` opens the window. Only characters **in the
 group**, online, whose account is recognized by Polypode and who have this module are compared.
 
+While the quest logs of the other characters have not arrived, and during sharing or cleanup, the window
+shows a waiting indicator and its buttons are disabled (except **Stop**). A character that does not answer
+within 12 seconds is named at the bottom of the window.
+
 - **Sync**: shares everything that is missing, then opens the cleanup preview.
 - **Share**: each character in turn shares the quests the others are missing; they are accepted
   automatically. Sharing waits for combat to end. **Stop** interrupts it.

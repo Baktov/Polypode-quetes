@@ -22,6 +22,7 @@ local WIDTH = 380
 local PADDING = 8
 local LINE = 20
 local MAX_ROWS = 16
+local WAIT_ROWS = 4 -- hauteur minimale pendant une attente
 local SORTS = { "count", "name", "level" }
 local SORT_LABELS = { count = L["Tri : personnages"], name = L["Tri : nom"], level = L["Tri : niveau"] }
 
@@ -219,6 +220,17 @@ local function ThemeColor(token, r, g, b, a)
 	return r, g, b, a
 end
 
+-- Libellé d'un bouton : grisé s'il est inactif, à la couleur d'accent sous la souris.
+local function PaintButton(button)
+	if not button:IsEnabled() then
+		button.label:SetTextColor(ThemeColor("muted", 0.5, 0.5, 0.5))
+	elseif button:IsMouseOver() then
+		button.label:SetTextColor(ThemeColor("accent", 1, 0.82, 0))
+	else
+		button.label:SetTextColor(ThemeColor("text", 1, 1, 1))
+	end
+end
+
 -- Fond et bordure aux couleurs du thème Polypode, chacun en option.
 local function Paint()
 	if not frame then
@@ -232,7 +244,7 @@ local function Paint()
 	frame.title:SetTextColor(ThemeColor("title", 1, 0.82, 0))
 	frame.status:SetTextColor(ThemeColor("muted", 0.6, 0.6, 0.6))
 	for _, button in ipairs(frame.buttons) do
-		button.label:SetTextColor(ThemeColor(button:IsMouseOver() and "accent" or "text", 1, 1, 1))
+		PaintButton(button)
 	end
 end
 
@@ -289,7 +301,7 @@ local function CreateTextButton(onClick, tooltip)
 		P.ShowTooltip()
 	end)
 	button:SetScript("OnLeave", function(self)
-		self.label:SetTextColor(ThemeColor("text", 1, 1, 1))
+		PaintButton(self)
 		GameTooltip_Hide()
 	end)
 	frame.buttons[#frame.buttons + 1] = button
@@ -415,6 +427,23 @@ local function Build()
 		decorate = Decorate,
 		onClick = OnRowClick,
 	})
+
+	-- Attente (journaux, partage, nettoyage) : par-dessus la liste, estompée et non cliquable.
+	local waiter = CreateFrame("Frame", nil, frame)
+	waiter:SetAllPoints(frame.list)
+	waiter:SetFrameLevel(frame.list:GetFrameLevel() + 20)
+	waiter:EnableMouse(true)
+	waiter:Hide()
+	waiter.spinner = CreateFrame("Frame", nil, waiter, "LoadingSpinnerTemplate")
+	waiter.spinner:SetSize(32, 32)
+	waiter.spinner:SetPoint("BOTTOM", waiter, "CENTER", 0, 0)
+	waiter.text = waiter:CreateFontString(nil, "OVERLAY", Font("GameFontHighlight"))
+	waiter.text:SetPoint("TOP", waiter, "CENTER", 0, -2)
+	waiter.detail = waiter:CreateFontString(nil, "OVERLAY", Font("GameFontHighlightSmall"))
+	waiter.detail:SetPoint("TOP", waiter.text, "BOTTOM", 0, -3)
+	waiter.detail:SetWidth(WIDTH - 4 * PADDING)
+	waiter.detail:SetWordWrap(false)
+	frame.waiter = waiter
 	P.ui.quetesFrame = frame
 	if P.OnThemeChanged then
 		P.OnThemeChanged(Paint)
@@ -448,6 +477,27 @@ end
 
 local refreshPending
 local tracedTitle -- dernier titre noté dans le journal d'essai
+local tracedWait -- dernière attente notée
+
+local function JoinNames(keys)
+	local names = {}
+	for i, key in ipairs(keys) do
+		names[i] = P.GetDisplayName(key)
+	end
+	return table.concat(names, ", ")
+end
+
+-- Ce qu'on attend, et le détail ; nil si rien n'est en cours.
+local function WaitText(waiting)
+	local share, clean = ns.GetShareStatus(), ns.GetCleanStatus()
+	if share then
+		return L["Partage des quêtes..."], share
+	elseif clean then
+		return clean, ""
+	elseif #waiting > 0 then
+		return L["Réception des journaux de quêtes..."], JoinNames(waiting)
+	end
+end
 
 local function RefreshNow()
 	refreshPending = nil
@@ -455,10 +505,20 @@ local function RefreshNow()
 		return
 	end
 	local settings, participants = QuetesSettings(), ns.GetParticipants()
-	local status = ns.GetShareStatus() or ns.GetCleanStatus()
-	local busy = status ~= nil
-	if not status and #participants < 2 then
+	local waiting, silent = ns.GetWaiting()
+	local busy, loading = ns.IsBusy(), #waiting > 0
+	local waitText, waitDetail = WaitText(waiting)
+	local status -- ligne du bas : l'attente si la liste est repliée, sinon qui manque
+	if waitText then
+		status = (ticks == nil and not settings.listShown) and (waitText .. " " .. waitDetail) or nil
+	elseif #silent > 0 then
+		status = L["Sans réponse (Polypode Quêtes absent ?) : %s"]:format(JoinNames(silent))
+	elseif #participants < 2 then
 		status = L["Aucun autre personnage groupé avec Polypode Quêtes."]
+	end
+	if tracedWait ~= waitText then
+		tracedWait = waitText
+		ns.Trace("attente : " .. (waitText and (waitText .. " " .. waitDetail) or "finie"))
 	end
 	local items, common, total
 	if ticks then
@@ -473,12 +533,16 @@ local function RefreshNow()
 		SetLabel(frame.shareButton, L["Annuler"])
 	else
 		items, common, total = BuildItems(participants)
-		frame.title:SetText(#participants > 1 and L["Quêtes : %d communes sur %d"]:format(common, total)
+		frame.title:SetText(loading and L["Quêtes"] or #participants > 1 and L["Quêtes : %d communes sur %d"]:format(common, total)
 			or L["Quêtes : %d"]:format(total))
 		SetLabel(frame.syncButton, L["Synchro"])
 		SetLabel(frame.shareButton, busy and L["Arrêter"] or L["Partager"])
 		SetLabel(frame.cleanButton, L["Nettoyer"])
 	end
+	-- Pendant une attente, seul ce qui peut l'arrêter reste actif (dans l'aperçu : Annuler).
+	frame.syncButton:SetEnabled(not busy and not loading)
+	frame.shareButton:SetEnabled(ticks ~= nil or busy or not loading)
+	frame.cleanButton:SetEnabled(not busy and not loading)
 	if tracedTitle ~= frame.title:GetText() then
 		tracedTitle = frame.title:GetText()
 		ns.Trace("fenêtre : " .. tostring(tracedTitle))
@@ -499,6 +563,10 @@ local function RefreshNow()
 		frame.helpButton:SetPoint("RIGHT", frame.listButton, "LEFT", -4, 0)
 	end
 	frame.list:SetShown(listShown)
+	frame.list:SetAlpha(waitText and 0.2 or 1)
+	frame.waiter:SetShown(listShown and waitText ~= nil)
+	frame.waiter.text:SetText(waitText or "")
+	frame.waiter.detail:SetText(waitDetail or "")
 	frame.filterButton:SetShown(optionsShown)
 	frame.sortButton:SetShown(optionsShown)
 	frame.status:SetShown(status ~= nil)
@@ -508,7 +576,7 @@ local function RefreshNow()
 	local bottom = status and LINE or 0
 	if listShown then
 		local top = PADDING / 2 + (optionsShown and 3 or 2) * LINE
-		height = height + (optionsShown and LINE or 0) + math.max(1, math.min(#items, MAX_ROWS)) * LINE + 8
+		height = height + (optionsShown and LINE or 0) + math.max(waitText and WAIT_ROWS or 1, math.min(#items, MAX_ROWS)) * LINE + 8
 		frame.list:ClearAllPoints()
 		frame.list:SetPoint("TOPLEFT", 0, -top)
 		frame.list:SetPoint("BOTTOMRIGHT", 0, bottom)

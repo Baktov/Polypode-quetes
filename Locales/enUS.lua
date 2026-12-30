@@ -27,6 +27,8 @@ P.AddTranslations(ns.L, "enUS", {
 	["Nettoyage : %d/%d"] = "Cleanup: %d/%d",
 	["Nettoyage arrêté."] = "Cleanup stopped.",
 	["Rien à nettoyer."] = "Nothing to clean up.",
+	["Préparation de l'aperçu..."] = "Preparing the preview...",
+	["Synchro arrêtée."] = "Sync stopped.",
 	["Quêtes synchronisées, rien à nettoyer."] = "Quests synchronized, nothing to clean up.",
 	-- Fenetre.lua
 	["Tri : personnages"] = "Sort: characters",
@@ -91,6 +93,9 @@ P.AddTranslations(ns.L, "enUS", {
 	["Propose d'abandonner les quêtes qui restent non communes."] = "Suggests abandoning the quests still not in common.",
 	["Toutes les quêtes, ou seulement celles que tous n'ont pas."] = "All quests, or only those that not everyone has.",
 	["Change l'ordre : nombre de personnages l'ayant, nom, niveau."] = "Changes the order: number of characters who have it, name, level.",
+	["Partage des quêtes..."] = "Sharing quests...",
+	["Réception des journaux de quêtes..."] = "Receiving quest logs...",
+	["Sans réponse (Polypode Quêtes absent ?) : %s"] = "No answer (Polypode Quests missing?): %s",
 	["Quêtes : %d communes sur %d"] = "Quests: %d of %d in common",
 	["Quêtes : %d"] = "Quests: %d",
 	["Arrêter"] = "Stop",

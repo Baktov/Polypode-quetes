@@ -117,6 +117,7 @@ end
 
 -- ABANDONS ------------------------------------------------------------------------------------
 
+local preparing -- Synchro : partage fini, aperçu pas encore ouvert (jeton de cette attente)
 local run -- { orders = { { questID, key } }, total, sent }
 
 local function Finish(message)
@@ -222,7 +223,9 @@ end
 
 -- État du nettoyage en cours, ou nil.
 function ns.GetCleanStatus()
-	if not run then
+	if preparing then
+		return L["Préparation de l'aperçu..."]
+	elseif not run then
 		return nil
 	elseif run.waiting then
 		return L["En pause : combat."]
@@ -231,12 +234,17 @@ function ns.GetCleanStatus()
 end
 
 function ns.IsBusy()
-	return run ~= nil or ns.GetShareStatus() ~= nil
+	return run ~= nil or preparing ~= nil or ns.GetShareStatus() ~= nil
 end
 
 -- Arrête le partage ou le nettoyage en cours.
 function ns.Stop()
 	ns.StopSharing()
+	if preparing then
+		preparing = nil
+		Notify(L["Synchro arrêtée."])
+		ns.Refresh()
+	end
 	if run then
 		Finish(L["Nettoyage arrêté."])
 	end
@@ -248,6 +256,9 @@ end
 local function CanStart()
 	if ns.IsBusy() then
 		Notify(L["Un partage ou un nettoyage est déjà en cours."])
+		return false
+	elseif #ns.GetWaiting() > 0 then
+		Notify(L["Réception des journaux de quêtes..."])
 		return false
 	elseif #ns.GetParticipants() < 2 then
 		Notify(L["Aucun autre personnage groupé avec Polypode Quêtes."])
@@ -277,7 +288,15 @@ function ns.Synchronize()
 	end
 	ns.SetCleanMode(false)
 	ns.ToggleShareAll(function()
+		local token = {}
+		preparing = token
+		ns.Refresh()
 		C_Timer.After(SYNC_DELAY, function()
+			if preparing ~= token then
+				return -- arrêtée entre-temps
+			end
+			preparing = nil
+			ns.Refresh()
 			if not ns.IsBusy() and #ns.GetParticipants() > 1 and not P.IsSoloMode() then
 				OpenPreview(L["Quêtes synchronisées, rien à nettoyer."])
 			end
