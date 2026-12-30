@@ -11,6 +11,7 @@ local handlers = ns.handlers
 --   G:questID — à celui qui l'a : la partager (QuestLogPushQuest) ;
 -- et attend les réponses, envoyées à tous :
 --   O:questID — l'expéditeur l'a acceptée ;
+--   V:drapeau:id,... — suivi de Blizzard : ne cocher que ces quêtes (les communes) ;
 --   F:questID:code:nom — le partage à ce joueur est refusé (nom vide : personne en particulier).
 -- Le code est la fin du nom du message du jeu, ERR_QUEST_PUSH_<code>_S (LOW_LEVEL, LOG_FULL...), ou
 -- COMBAT / NOTSHAREABLE. Une quête à la fois : un joueur à qui une quête est déjà
@@ -517,6 +518,74 @@ function ns.AskAbandon(questID, keys)
 	end
 	ns.Trace("confirmation d'abandon demandée pour " .. questID)
 	StaticPopup_Show(ABANDON_POPUP, ns.QuestTitle(questID), table.concat(names, ", "), { questID = questID, keys = keys })
+end
+
+-- SUIVI DE BLIZZARD (cases du journal de quêtes) ----------------------------------------------
+
+-- Ne laisse cochées que les quêtes ids ({ [questID] = true }) du personnage joué. Ne touche qu'à son
+-- journal (pas aux expéditions) ; après le combat, où le suivi de Blizzard a des boutons protégés.
+local function TrackOnly(ids)
+	if InCombatLockdown() then
+		C_Timer.After(COMBAT_RETRY, function()
+			TrackOnly(ids)
+		end)
+		return
+	end
+	local quests, tracked, removed = ns.GetOwnQuests(), 0, 0
+	for questID in pairs(quests) do -- décocher d'abord : le nombre de quêtes suivies est limité
+		if not ids[questID] and C_QuestLog.GetQuestWatchType(questID) ~= nil then
+			C_QuestLog.RemoveQuestWatch(questID)
+			removed = removed + 1
+		end
+	end
+	for questID in pairs(quests) do
+		if ids[questID] then
+			if C_QuestLog.GetQuestWatchType(questID) == nil then
+				C_QuestLog.AddQuestWatch(questID)
+			end
+			tracked = tracked + (C_QuestLog.GetQuestWatchType(questID) ~= nil and 1 or 0)
+		end
+	end
+	ns.Trace("suivi : " .. tracked .. " communes cochées, " .. removed .. " autres décochées")
+	Notify(L["Suivi de Blizzard : %d quêtes communes."]:format(tracked))
+end
+
+function handlers.V(key, arguments)
+	local data = ns.Assemble("V", key, arguments)
+	if not data or not IsAllowed(key) then
+		return
+	end
+	local ids = {}
+	for questID in data:gmatch("%d+") do
+		ids[tonumber(questID)] = true
+	end
+	if next(ids) then
+		TrackOnly(ids)
+	end
+end
+
+-- Chez tous les personnages comparés : ne suivre que les quêtes communes.
+function ns.TrackCommon()
+	local participants = ns.GetParticipants()
+	local ids, items = {}, {}
+	for _, item in ipairs(#participants > 1 and ns.GetQuestList(participants) or {}) do
+		if item.count == #participants then
+			ids[item.questID] = true
+			items[#items + 1] = tostring(item.questID)
+		end
+	end
+	if #items == 0 then
+		Notify(L["Aucune quête commune à suivre."]) -- sinon, tout serait décoché
+		return
+	end
+	table.sort(items)
+	for _, key in ipairs(participants) do
+		local entry = key ~= P.GetCharKey() and P.GetCharacter(key)
+		if entry then
+			ns.SendList("V", items, P.GetTargetName(entry))
+		end
+	end
+	TrackOnly(ids)
 end
 
 -- ÉVÉNEMENTS ----------------------------------------------------------------------------------

@@ -10,7 +10,7 @@
 ## Notes: Polypode companion addon: compares the quest logs of your grouped characters and shares the missing quests.
 ## Notes-frFR: Addon compagnon de Polypode : compare les journaux de quêtes de vos personnages groupés et partage les quêtes manquantes.
 ## Author: Baktov
-## Version: 2.4.0
+## Version: 2.5.0
 ## X-License: GPL-3.0
 ## Dependencies: Polypode
 ## SavedVariables: PolypodeQuetesKeep, PolypodeQuetesTest

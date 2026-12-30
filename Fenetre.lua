@@ -253,8 +253,17 @@ local function ItemTooltip(item)
 	if not item.owners and ns.IsKept(item.questID) then
 		lines[#lines + 1] = "|cffa0a0a0" .. L["toujours conservée"] .. "|r"
 	end
-	lines[#lines + 1] = item.owners and L["Clic : cocher ou décocher. Clic droit : toujours conserver"]
-		or L["Clic : partager ou abandonner"]
+	if not item.owners then
+		lines[#lines + 1] = L["Clic : partager ou abandonner"]
+	elseif item.reason == "kept" then
+		lines[#lines + 1] = L["Clic droit : ne plus conserver"]
+	else
+		local ticked = ticks and ticks[item.questID]
+		lines[#lines + 1] = ticked and "|cffff4040" .. L["Cochée : sera abandonnée"] .. "|r"
+			or "|cff40ff40" .. L["Décochée : ne sera pas abandonnée"] .. "|r"
+		lines[#lines + 1] = ticked and L["Clic : décocher, pour ne pas l'abandonner"] or L["Clic : cocher, pour forcer l'abandon"]
+		lines[#lines + 1] = L["Clic droit : toujours conserver"]
+	end
 	return lines
 end
 
@@ -368,6 +377,9 @@ local HELP = {
 	{ L["Quête par quête"],
 		L["Clic : partager, faire abandonner à un personnage ou à tous, toujours conserver."],
 		L["Une quête conservée n'est jamais abandonnée par Nettoyer ; ce choix vaut pour tous vos comptes."] },
+	{ L["Suivre les communes"],
+		L["Suivi de quêtes de Blizzard : ne coche que les communes."],
+		L["Agit chez tous les personnages du groupe."] },
 	{ L["Pendant une synchro"],
 		L["L'attente s'affiche chez tous ; Arrêter marche depuis n'importe lequel."],
 		L["Partage et nettoyage attendent la fin du combat."] },
@@ -509,6 +521,11 @@ local function Build()
 		end
 		P.ShowTooltip()
 	end)
+	frame.trackButton = CreateTextButton(function()
+		ns.TrackCommon()
+	end, { L["Suivi de quêtes de Blizzard : ne coche que les communes."], L["Agit chez tous les personnages du groupe."] })
+	SetLabel(frame.trackButton, L["Suivre les communes"])
+	frame.trackButton:SetPoint("RIGHT", frame.helpButton, "LEFT", -4, 0)
 	-- Deuxième rangée : Synchro (Arrêter pendant un travail) et le menu ; dans l'aperçu, Abandonner et Annuler.
 	frame.moreButton = CreateActionButton(function(self)
 		if ticks then
@@ -716,6 +733,8 @@ local function RefreshNow()
 	-- L'aperçu montre toujours sa liste.
 	local listShown = ticks ~= nil or settings.listShown
 	frame.listButton:SetShown(not ticks)
+	frame.trackButton:SetShown(not ticks and #participants > 1)
+	frame.trackButton:SetEnabled(not busy and not loading)
 	frame.helpButton:ClearAllPoints()
 	if ticks then
 		frame.helpButton:SetPoint("TOPRIGHT", -PADDING, -PADDING / 2)

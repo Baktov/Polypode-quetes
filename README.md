@@ -40,6 +40,8 @@ n'importe lequel. Un personnage qui ne répond pas au bout de 30 secondes est no
 
 - **Autres...** : partager seulement, nettoyer seulement, ordre de la liste (personnages, nom, niveau).
 - **Liste** / **Replier** : déplie ou replie la liste.
+- **Suivre les communes** : dans le suivi de quêtes de Blizzard, ne laisse cochées que les quêtes communes,
+  chez tous les personnages du groupe (après le combat s'il y en a un).
 - **?** : au survol, rappelle les règles.
 
 La liste est rangée en trois groupes, à replier d'un clic sur leur titre :
@@ -96,6 +98,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
+`2.5.0` : bouton « Suivre les communes » (suivi de quêtes de Blizzard, chez tous) ; l'infobulle de l'aperçu dit si la quête sera abandonnée et ce que fait le clic.
 `2.4.0` : fenêtre plus claire : un seul bouton Synchro (le reste dans « Autres... »), liste en trois groupes avec la raison sur la ligne, bilan en bas, attente et arrêt chez tous les personnages ; l'attente dure jusqu'à l'arrivée des journaux, demandés dès l'ouverture.
 `2.3.0` : attente affichée pendant la réception des journaux, le partage et le nettoyage ; un journal qui n'arrive pas est redemandé, et un personnage sans réponse est nommé.
 `2.2.0` : « ? » qui rappelle les règles ; infobulles aux retours à la ligne plus nets ; un long journal de quêtes n'est plus lu à moitié pendant sa réception.

@@ -39,6 +39,8 @@ answer within 30 seconds is named at the bottom.
 
 - **More...**: share only, clean up only, list order (characters, name, level).
 - **List** / **Collapse**: expands or collapses the list.
+- **Track common ones**: in Blizzard's quest tracker, leaves only the common quests ticked, on every
+  character of the group (after combat if there is one).
 - **?**: on hover, sums up the rules.
 
 The list has three groups, collapsed or expanded by clicking their heading:

@@ -165,6 +165,8 @@ local function ReadOwnQuests()
 	return quests
 end
 
+ns.GetOwnQuests = ReadOwnQuests
+
 -- Quêtes en cours chez les autres que le personnage joué a déjà rendues.
 local function ReadOwnDone(quests)
 	local done, own = {}, P.GetCharKey()
@@ -374,6 +376,8 @@ local function Assemble(operation, key, arguments)
 		end
 	end
 end
+
+ns.Assemble = Assemble
 
 function handlers.D(key, arguments)
 	local data = Assemble("D", key, arguments)
