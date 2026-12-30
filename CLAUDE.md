@@ -62,7 +62,9 @@ Synchro rapide vue le 2026-12-30 : partage, 2 s, puis suivi, sur les deux client
 
 Fenêtre : `PolypodeQuetesDB.width` / `height` : `false` tant que rien n'est choisi à la poignée ; hauteur alors selon le contenu.
 
-À vérifier : envoi des réglages par Polypode Profil 3.24 ; Arrêter depuis l'autre client ; attente (`frame.waiter`, notée « attente : » au journal d'essai) à la connexion, au groupement et
+Vu le 2026-12-30 : réglages reçus chez Tuon par Polypode Profil 3.24 ; Arrêter depuis l'autre client.
+
+À vérifier : attente (`frame.waiter`, notée « attente : » au journal d'essai) à la connexion, au groupement et
 pendant Synchro ; personnage groupé sans le module.
 
 ## Dépendances vers Polypode (API publique utilisée)
