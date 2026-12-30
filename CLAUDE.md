@@ -79,7 +79,7 @@ doit rester compatible, ou ce fichier doit suivre.
 
 ## Reste à faire
 
-- Essais Retail (jonction à créer).
+- Essais Retail (jonction créée le 2026-12-30).
 - `PolypodeQuetesDB` est sauvegardé et envoyé par Polypode Profil 3.24 (`SOURCES`) ; `PolypodeQuetesKeep`, une donnée, non.
 - À la publication : `MODULES` de `../Polypode/tools/publier_paquet.py`, README de Polypode, page CurseForge.
 
