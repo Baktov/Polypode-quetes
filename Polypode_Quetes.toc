@@ -1,4 +1,4 @@
-## Interface: 120000, 16001
+## Interface: 120107, 16001
 ## Title: Polypode Quêtes
 ## Title-enUS: Polypode Quests
 ## Title-enGB: Polypode Quests

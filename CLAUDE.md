@@ -83,7 +83,6 @@ doit rester compatible, ou ce fichier doit suivre.
 
 - Raisons « campagne », « arme prodigieuse »... de l'aperçu : pas encore vues en jeu (aucun cas à l'essai Retail du 2026-12-30, bon par ailleurs).
 - `PolypodeQuetesDB` est sauvegardé et envoyé par Polypode Profil 3.24 (`SOURCES`) ; `PolypodeQuetesKeep`, une donnée, non.
-- À la publication : `MODULES` de `../Polypode/tools/publier_paquet.py`, README de Polypode, page CurseForge.
 
 ## Après chaque modification
 

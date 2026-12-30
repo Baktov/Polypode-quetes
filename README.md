@@ -105,7 +105,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
-`2.8.0` : nettoyage : les quêtes de campagne, importantes, légendaires et d'arme prodigieuse ne sont plus cochées d'office.
+`2.8.0` : nettoyage : les quêtes de campagne, importantes, légendaires et d'arme prodigieuse ne sont plus cochées d'office. Déclaré pour Retail 12.1.7.
 `2.7.1` : la taille automatique est aussi enregistrée et envoyée par Polypode Profil 3.24.
 `2.7.0` : croix de fermeture en haut à droite ; fenêtre redimensionnable par la poignée en bas à droite, double-clic : taille automatique.
 `2.6.0` : synchro rapide par Maj + clic droit sur le bouton Quêtes (partage, puis suivi des seules communes) ; clic droit : options ; « Terminer » remplace « Annuler » dans l'aperçu ; le suivi des communes est contrôlé une seconde fois.
