@@ -63,7 +63,7 @@ share it, have one character or all of them abandon it, after confirmation, or *
 ### Clean up
 
 The preview only ticks quests that **cannot be shared and are not started**. The others stay unticked,
-with the reason: class, profession, complete, started, already turned in by another, sharing refused,
+with the reason: campaign, important, legendary, artifact weapon, class, profession, complete, started, already turned in by another, sharing refused,
 always kept. A **click** ticks or unticks, a **right-click** always keeps the quest (choice shared by
 your accounts). **Abandon** asks for confirmation; without it, nothing is abandoned.
 

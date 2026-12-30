@@ -64,7 +64,7 @@ partager, la faire abandonner à un personnage ou à tous, après confirmation, 
 ### Nettoyer
 
 L'aperçu coche d'office les seules quêtes **non partageables et pas commencées**. Les autres restent
-décochées, avec la raison : de classe, de métier, terminée, commencée, déjà rendue par un autre,
+décochées, avec la raison : de campagne, importante, légendaire, d'arme prodigieuse, de classe, de métier, terminée, commencée, déjà rendue par un autre,
 partage refusé, toujours conservée. Un **clic** coche ou décoche, un **clic droit** conserve toujours la
 quête (choix commun à vos comptes). **Abandonner** demande une confirmation ; sans elle, rien n'est abandonné. **Terminer** ferme l'aperçu sans rien abandonner.
 
@@ -105,6 +105,7 @@ garder cette licence et de citer l'auteur. Copyright (C) 2026 Baktov.
 
 ## Version
 
+`2.8.0` : nettoyage : les quêtes de campagne, importantes, légendaires et d'arme prodigieuse ne sont plus cochées d'office.
 `2.7.1` : la taille automatique est aussi enregistrée et envoyée par Polypode Profil 3.24.
 `2.7.0` : croix de fermeture en haut à droite ; fenêtre redimensionnable par la poignée en bas à droite, double-clic : taille automatique.
 `2.6.0` : synchro rapide par Maj + clic droit sur le bouton Quêtes (partage, puis suivi des seules communes) ; clic droit : options ; « Terminer » remplace « Annuler » dans l'aperçu ; le suivi des communes est contrôlé une seconde fois.

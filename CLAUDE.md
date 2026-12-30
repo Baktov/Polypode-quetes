@@ -15,7 +15,9 @@ reste et couvre aussi les personnages déconnectés ; la 2.0 est une réécritur
 essayé en jeu. 2.3.0 : attente vue en
 jeu, trop courte. 2.4.0 (groupes, bilan, attente chez tous) essayée le
 2026-12-30. 2.5.0 (Suivre les communes) : coche bien les communes en jeu. 2.6.0 (synchro rapide, Terminer) essayée le 2026-12-30.
-2.7.0 (croix, redimensionnement) essayée le même jour. **Rien de publié**.
+2.7.0 (croix, redimensionnement) essayée le même jour. Essai Retail bon le même jour.
+2.8.0 (campagne, importante, légendaire, arme prodigieuse non cochées d'office : `SpecialMark`, marques 16 à 128 ;
+une arme prodigieuse avait été abandonnée à l'essai) simulée. **Rien de publié**.
 
 ## Architecture
 
@@ -79,7 +81,7 @@ doit rester compatible, ou ce fichier doit suivre.
 
 ## Reste à faire
 
-- Essais Retail (jonction créée le 2026-12-30).
+- Retail : revoir l'aperçu en 2.8.0, essayer la synchro rapide.
 - `PolypodeQuetesDB` est sauvegardé et envoyé par Polypode Profil 3.24 (`SOURCES`) ; `PolypodeQuetesKeep`, une donnée, non.
 - À la publication : `MODULES` de `../Polypode/tools/publier_paquet.py`, README de Polypode, page CurseForge.
 

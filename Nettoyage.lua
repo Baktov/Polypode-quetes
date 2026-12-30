@@ -71,12 +71,20 @@ end
 
 -- QUÊTES À NETTOYER ---------------------------------------------------------------------------
 
+-- Quêtes que le jeu met à part : jamais cochées d'office, même pas commencées.
+local SPECIAL = {
+	{ mark = MARK.CAMPAIGN, reason = "campaign" },
+	{ mark = MARK.LEGENDARY, reason = "legendary" },
+	{ mark = MARK.ARTIFACT, reason = "artifact" },
+	{ mark = MARK.IMPORTANT, reason = "important" },
+}
+
 -- Pourquoi une quête non commune n'est pas cochée d'office, ou nil si elle peut l'être.
 local function KeepReason(questID, owners, participants)
 	if ns.IsKept(questID) then
 		return "kept"
 	end
-	local ready, started, shareable
+	local ready, started, shareable, special
 	for _, key in ipairs(owners) do
 		local quest = ns.GetQuest(key, questID)
 		if ns.HasMark(quest.marks, MARK.CLASS) then
@@ -87,9 +95,14 @@ local function KeepReason(questID, owners, participants)
 		ready = ready or ns.HasMark(quest.marks, MARK.READY)
 		started = started or quest.progress > 0
 		shareable = shareable or ns.HasMark(quest.marks, MARK.SHAREABLE)
+		for _, entry in ipairs(SPECIAL) do
+			special = special or (ns.HasMark(quest.marks, entry.mark) and entry.reason or nil)
+		end
 	end
 	if ready then
 		return "ready"
+	elseif special then
+		return special
 	end
 	for _, key in ipairs(participants) do
 		if ns.GetState(key, questID) == "done" then

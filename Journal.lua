@@ -16,7 +16,8 @@ local MESSAGE_TYPE = "QUETES"
 local SEND_DELAY = 2 -- secondes : regroupe les changements rapprochés du journal
 local QUICK_DELAY = 0.3 -- quête acceptée ou abandonnée : visible presque tout de suite
 
-ns.MARK = { SHAREABLE = 1, READY = 2, CLASS = 4, PROFESSION = 8 }
+ns.MARK = { SHAREABLE = 1, READY = 2, CLASS = 4, PROFESSION = 8, CAMPAIGN = 16, IMPORTANT = 32, LEGENDARY = 64,
+	ARTIFACT = 128 }
 local MARK = ns.MARK
 
 local logs = {} -- [clé] = { quests = { [questID] = { level, marks, progress } }, done = { [questID] = true } }
@@ -130,6 +131,29 @@ local function HeaderMark(header)
 	return 0
 end
 
+-- Quêtes à ne pas proposer d'abandonner d'office : campagne, légendaire, importante, arme prodigieuse.
+local TAG_MARKS = { [83] = MARK.LEGENDARY, [107] = MARK.ARTIFACT, [282] = MARK.IMPORTANT } -- GetQuestTagInfo
+local function SpecialMark(questID, classification)
+	local classes = Enum.QuestClassification or {}
+	if not classification and C_QuestInfoSystem and C_QuestInfoSystem.GetQuestClassification then
+		classification = C_QuestInfoSystem.GetQuestClassification(questID)
+	end
+	if classification ~= nil then
+		if classification == classes.Campaign then
+			return MARK.CAMPAIGN
+		elseif classification == classes.Legendary then
+			return MARK.LEGENDARY
+		elseif classification == classes.Important then
+			return MARK.IMPORTANT
+		end
+	end
+	if C_CampaignInfo and C_CampaignInfo.IsCampaignQuest and C_CampaignInfo.IsCampaignQuest(questID) then
+		return MARK.CAMPAIGN
+	end
+	local tag = C_QuestLog.GetQuestTagInfo and C_QuestLog.GetQuestTagInfo(questID)
+	return tag and TAG_MARKS[tag.tagID] or 0
+end
+
 -- Avancement des objectifs, de 0 à 100.
 local function Progress(questID)
 	local got, wanted = 0, 0
@@ -152,7 +176,7 @@ local function ReadOwnQuests()
 		elseif info and not info.isHidden and not info.isTask and (info.questID or 0) > 0
 			and not (C_QuestLog.IsWorldQuest and C_QuestLog.IsWorldQuest(info.questID)) then
 			local questID = info.questID
-			local marks = HeaderMark(header)
+			local marks = HeaderMark(header) + SpecialMark(questID, info.questClassification)
 			if C_QuestLog.IsPushableQuest(questID) then
 				marks = marks + MARK.SHAREABLE
 			end
